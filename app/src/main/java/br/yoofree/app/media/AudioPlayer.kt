@@ -3,7 +3,9 @@ package br.yoofree.app.media
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.SystemClock
 import android.util.Log
+import br.yoofree.app.diag.YooLog
 
 /**
  * Toca o audio RTP das cameras Yoosee/GW.
@@ -13,25 +15,22 @@ import android.util.Log
  * G.711, entao decodificamos para PCM 16-bit na mao.
  *
  * A taxa de amostragem varia por modelo (firmwares medidos: 8 kHz e 16 kHz).
- * Como essas cameras nao entregam SDP, inferimos pelo delta dos timestamps
- * RTP: pacotes de 20 ms valem 160 (8 kHz) ou 320 (16 kHz) ticks.
+ * Como essas cameras nao entregam SDP, medimos quantas amostras chegam por
+ * segundo (AudioRateEstimator). O AudioTrack so nasce depois dessa medida:
+ * criado antes, ficaria preso na taxa errada (voz grave e picotada).
  */
 class AudioPlayer {
     private val lock = Any()
     private var track: AudioTrack? = null
     private var sampleRate = 0
-    private var lastTs = -1L
+    private val estimator = AudioRateEstimator()
 
     @Volatile var enabled: Boolean = true
 
     fun feed(payload: ByteArray, payloadType: Int, rtpTimestamp: Long) {
         if (!enabled || payload.isEmpty()) return
-        updateRate(rtpTimestamp)
-        if (sampleRate == 0 && lastTs < 0) {
-            // Primeiro pacote: guarda o timestamp e espera o proximo pra inferir.
-            lastTs = rtpTimestamp
-            return
-        }
+        if (payloadType != PT_PCMA && payloadType != PT_PCMU) return
+        if (!updateRate(payload.size)) return
         val pcm = when (payloadType) {
             PT_PCMA -> alawToPcm(payload)
             PT_PCMU -> ulawToPcm(payload)
@@ -46,32 +45,36 @@ class AudioPlayer {
         }
     }
 
-    private fun updateRate(ts: Long) {
-        synchronized(lock) {
-            if (sampleRate != 0) return
-            if (lastTs >= 0) {
-                val delta = (ts - lastTs) and 0xFFFF_FFFFL
-                if (delta in 120..200) sampleRate = 8000
-                else if (delta in 240..400) sampleRate = 16000
-                else sampleRate = 8000
-                Log.i(TAG, "taxa de audio inferida: ${sampleRate} Hz (delta $delta)")
-            }
-            lastTs = ts
+    /** false = ainda medindo; o audio desse comeco e descartado. */
+    private fun updateRate(size: Int): Boolean = synchronized(lock) {
+        val rate = estimator.onPacket(size, SystemClock.elapsedRealtime())
+        if (rate != sampleRate) {
+            Log.i(TAG, "taxa de audio medida: $rate Hz")
+            YooLog.add("INFO", "AUD", "taxa de audio medida: $rate Hz")
+            releaseTrack()
+            sampleRate = rate
         }
+        rate != 0
     }
 
     fun release() {
         synchronized(lock) {
-            runCatching { track?.stop() }
-            runCatching { track?.release() }
-            track = null
+            releaseTrack()
             sampleRate = 0
-            lastTs = -1
+            estimator.reset()
         }
     }
 
+    /** Chamado com o lock. */
+    private fun releaseTrack() {
+        runCatching { track?.stop() }
+        runCatching { track?.release() }
+        track = null
+    }
+
     private fun trackOrCreate(): AudioTrack? = synchronized(lock) {
-        val rate = if (sampleRate > 0) sampleRate else 8000
+        val rate = sampleRate
+        if (rate == 0) return null // release() no meio do caminho
         track ?: runCatching {
             val minBuf = AudioTrack.getMinBufferSize(
                 rate,

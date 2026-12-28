@@ -77,6 +77,14 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** `SurfaceKeeper` guarda a área de vídeo no ViewModel e a entrega à tela nova, na tela única e na grade. Testado com 8 giros por adb na tela única, com decodificador por software. Falta testar a grade.
 
+## [~] Extra. Som distorcido em HD
+
+**Por quê:** o `AudioTrack` nascia no primeiro pacote, a 8 kHz, antes de o app descobrir que a câmera envia a 16 kHz. O som tocava na metade da velocidade.
+
+**Feito:** `AudioRateEstimator` mede a taxa por cerca de 1 s antes de criar o tocador. No celular, tocou a 16 kHz. Falta o usuário confirmar de ouvido.
+
+**Limite da câmera testada:** `onvif2` (Leve) não envia som. Decisão do usuário: manter o Leve sem som por enquanto.
+
 ## [ ] 5. Borrões por descarte de quadros
 
 **Por quê:** em `VideoDecoder.feed`, com a fila cheia (`MAX_QUEUE`), o quadro novo é descartado e os seguintes continuam entrando. Eles dependem do que foi perdido, e a imagem fica corrompida.
