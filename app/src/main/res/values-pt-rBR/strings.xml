@@ -143,8 +143,6 @@
     <string name="simple_setup">Configurar câmera</string>
     <string name="simple_retry">Tentar de novo</string>
     <string name="simple_watch">Ver câmera</string>
-    <string name="simple_no_sound">Sem som</string>
-    <string name="simple_no_sound_help">A câmera não está enviando som. Algumas só enviam na qualidade HD (veja em Configurações).</string>
     <string name="simple_opening">Abrindo a câmera…</string>
     <string name="simple_need_setup">A câmera ainda não foi configurada. Toque em Configurar câmera.</string>
     <string name="simple_stopped">A câmera está parada.</string>
@@ -160,7 +158,7 @@
     <string name="quality_title">Qualidade da imagem</string>
     <string name="quality_light">Leve</string>
     <string name="quality_hd">HD</string>
-    <string name="quality_desc">Leve usa a imagem menor da câmera e engasga menos. Trocar refaz a conexão. Não tem efeito se o endereço tiver um caminho ou usar a porta 10554 ou 10555.</string>
+    <string name="quality_desc">Leve usa a imagem menor da câmera e engasga menos. Em algumas câmeras, o Leve não tem som. Trocar refaz a conexão. Não tem efeito se o endereço tiver um caminho ou usar a porta 10554 ou 10555.</string>
     <string name="warn_light_missing">Esta câmera não ofereceu a imagem Leve. Mostrando outra, que pode ser mais pesada.</string>
     <string name="warn_light_heavy">O modo Leve está ligado, mas a câmera está enviando uma imagem pesada (%1$dx%2$d).</string>
     <string name="warn_software_missing">Este celular não tem decodificador de vídeo por software. Para tentar o chip de vídeo, desligue \"Decodificar por software\" nas configurações.</string>

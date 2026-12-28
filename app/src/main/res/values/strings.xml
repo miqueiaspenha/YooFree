@@ -143,8 +143,6 @@
     <string name="simple_setup">Set up camera</string>
     <string name="simple_retry">Try again</string>
     <string name="simple_watch">Watch camera</string>
-    <string name="simple_no_sound">No sound</string>
-    <string name="simple_no_sound_help">The camera is not sending sound. Some cameras only send it in HD (see Settings).</string>
     <string name="simple_opening">Opening the camera…</string>
     <string name="simple_need_setup">The camera is not set up yet. Tap Set up camera.</string>
     <string name="simple_stopped">The camera is stopped.</string>
@@ -160,7 +158,7 @@
     <string name="quality_title">Image quality</string>
     <string name="quality_light">Light</string>
     <string name="quality_hd">HD</string>
-    <string name="quality_desc">Light uses the camera\'s smaller image and stutters less. Changing it reconnects the camera. Has no effect if the address includes a path or uses port 10554 or 10555.</string>
+    <string name="quality_desc">Light uses the camera\'s smaller image and stutters less. Some cameras send no sound in Light. Changing it reconnects the camera. Has no effect if the address includes a path or uses port 10554 or 10555.</string>
     <string name="warn_light_missing">This camera did not offer the Light image. Showing another one, which may be heavier.</string>
     <string name="warn_light_heavy">Light mode is on, but the camera is sending a heavy image (%1$dx%2$d).</string>
     <string name="warn_software_missing">This phone has no software video decoder. To try the video chip, turn off \"Decode in software\" in Settings.</string>

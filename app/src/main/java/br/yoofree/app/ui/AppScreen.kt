@@ -435,7 +435,7 @@ private fun LandscapeDock(
                 content = if (vm.recording) Bg else Good,
                 onClick = { bump(); vm.toggleRecording() },
             )
-            YooIconButton(
+            if (!vm.simpleScreen || vm.hasSound) YooIconButton(
                 icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
                 description = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
                 container = MaterialTheme.colorScheme.surfaceContainerHighest,

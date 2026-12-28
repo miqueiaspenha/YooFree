@@ -1,6 +1,5 @@
 package br.yoofree.app.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,7 +62,13 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
                     modifier = Modifier.weight(1f),
                     onClick = { vm.cycleRotation() },
                 )
-                SoundButton(vm, Modifier.weight(1f))
+                // So aparece se a camera manda som (no Leve, algumas nao mandam).
+                if (vm.hasSound) BigButton(
+                    icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                    label = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+                    modifier = Modifier.weight(1f),
+                    onClick = { vm.toggleAudio() },
+                )
             }
             BigPtzPad(vm, Modifier.align(Alignment.CenterHorizontally))
         } else {
@@ -84,28 +88,6 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
             )
         }
     }
-}
-
-@Composable
-private fun SoundButton(vm: CameraViewModel, modifier: Modifier) {
-    val context = LocalContext.current
-    val silent = vm.streaming && !vm.hasSound
-    BigButton(
-        icon = if (vm.audioOn && !silent) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-        label = stringResource(
-            when {
-                silent -> R.string.simple_no_sound
-                vm.audioOn -> R.string.desc_audio_off
-                else -> R.string.desc_audio_on
-            }
-        ),
-        modifier = modifier,
-        onClick = {
-            // Sem som vindo da camera, o botao nao faria nada: explica.
-            if (silent) Toast.makeText(context, R.string.simple_no_sound_help, Toast.LENGTH_LONG).show()
-            else vm.toggleAudio()
-        },
-    )
 }
 
 @Composable
