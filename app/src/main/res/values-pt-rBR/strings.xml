@@ -137,6 +137,12 @@
     <!-- Opções de vídeo (fork) -->
     <string name="software_decoder_title">Decodificar por software</string>
     <string name="software_decoder_desc">Evita o chip de vídeo do celular, que pode travar ou reiniciar alguns aparelhos. Gasta mais bateria. Trocar refaz a conexão.</string>
+    <string name="quality_title">Qualidade da imagem</string>
+    <string name="quality_light">Leve</string>
+    <string name="quality_hd">HD</string>
+    <string name="quality_desc">Leve usa a imagem menor da câmera e engasga menos. Trocar refaz a conexão. Não tem efeito se o endereço tiver um caminho ou usar a porta 10554 ou 10555.</string>
+    <string name="warn_light_missing">Esta câmera não ofereceu a imagem Leve. Mostrando outra, que pode ser mais pesada.</string>
+    <string name="warn_light_heavy">O modo Leve está ligado, mas a câmera está enviando uma imagem pesada (%1$dx%2$d).</string>
     <string name="warn_software_missing">Este celular não tem decodificador de vídeo por software. Para tentar o chip de vídeo, desligue \"Decodificar por software\" nas configurações.</string>
     <string name="warn_software_failed">Este celular não conseguiu decodificar o vídeo por software. O som continua.</string>
 

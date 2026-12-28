@@ -14,6 +14,7 @@ import androidx.lifecycle.AndroidViewModel
 import br.yoofree.app.diag.YooLog
 import br.yoofree.app.net.LanScanner
 import br.yoofree.app.net.NetAddress
+import br.yoofree.app.net.StreamPath
 
 /**
  * Guarda a sessao da camera fora da Activity, para sobreviver a rotacao de tela
@@ -43,6 +44,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Decodificar por software: ja lido aqui, antes da auto-conexao. */
     var softwareDecoder by mutableStateOf(StreamPrefs.softwareDecoder(prefs))
+        private set
+    /** true = Leve, false = HD. Tambem lido antes da auto-conexao. */
+    var lightStream by mutableStateOf(StreamPrefs.lightStream(prefs))
         private set
     /** Aviso fixo sobre o video ("" = nenhum). */
     var warning by mutableStateOf("")
@@ -102,6 +106,13 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         reconnect()
     }
 
+    fun changeLightStream(on: Boolean) {
+        if (on == lightStream) return
+        lightStream = on
+        StreamPrefs.setLightStream(prefs, on)
+        reconnect()
+    }
+
     /**
      * Refaz a conexao com as opcoes novas. A pausa deixa a sessao antiga soltar
      * a surface e a camera antes de a nova pedir as duas.
@@ -133,10 +144,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             prefs.edit().putString("host", host).putString("pass", password).apply()
             YooLog.add("INFO", "SES", "endereco salvo nos prefs: $host")
             val pass = addr.password ?: password.trim()
-            val path = addr.path ?: if (addr.port == 10554 || addr.port == 10555) "tcp/av0_0" else "onvif1"
+            val stream = StreamPath.choose(addr, lightStream)
             YooLog.add(
                 "INFO", "SES",
-                "conectando ${addr.host}:${addr.port} path=$path user=${addr.username}" +
+                "conectando ${addr.host}:${addr.port} path=${stream.path} user=${addr.username}" +
                     " modo_ptz=$ptzMode"
             )
             // O status chega da thread do RTSP: publicar em Compose de la
@@ -144,8 +155,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             val gen = ++sessionGen
             val s = CameraSession(
                 getApplication(), addr.host, addr.port, pass,
-                username = addr.username, path = path, ptzMode = ptzMode,
-                softwareDecoder = softwareDecoder,
+                username = addr.username, path = stream.path, ptzMode = ptzMode,
+                softwareDecoder = softwareDecoder, fallbackPath = stream.fallback,
             ) { msg ->
                 main.post { if (gen == sessionGen) status = msg }
             }

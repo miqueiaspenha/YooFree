@@ -8,6 +8,7 @@ import br.yoofree.app.media.AudioPlayer
 import br.yoofree.app.media.Mp4Muxer
 import br.yoofree.app.media.VideoDecoder
 import br.yoofree.app.net.OnvifPtz
+import br.yoofree.app.net.StreamPath
 import br.yoofree.app.rtsp.RtspClient
 import java.io.File
 import java.text.SimpleDateFormat
@@ -30,6 +31,8 @@ class CameraSession(
     private val ptzMode: String = "auto",
     private val enablePtz: Boolean = true,
     softwareDecoder: Boolean = true,
+    /** Preenchido so no modo Leve (ver StreamPath.Choice). */
+    fallbackPath: String? = null,
     private val onState: (String) -> Unit
 ) : RtspClient.Listener {
 
@@ -37,7 +40,7 @@ class CameraSession(
     private val displayHost = if (port == 554) host else "$host:$port"
     private val client = RtspClient(
         host, port, path = path, password = password,
-        username = username, listener = this
+        username = username, fallbackPath = fallbackPath, listener = this
     )
     private val decoder = VideoDecoder(softwareDecoder) { onState(res.getString(R.string.status_error, it)) }
     private val audio = AudioPlayer()
@@ -66,6 +69,11 @@ class CameraSession(
                     if (missing) R.string.warn_software_missing else R.string.warn_software_failed
                 )
             )
+        }
+        decoder.onVideoSize = { w, h ->
+            if (fallbackPath != null && StreamPath.isHeavy(w, h)) {
+                onWarning?.invoke(res.getString(R.string.warn_light_heavy, w, h))
+            }
         }
         decoder.onFirstFrame = {
             client.markFrameDecoded()
@@ -227,6 +235,10 @@ class CameraSession(
         // escrever no proximo keyframe (sem samples pre-IDR quebrados).
         muxer?.waitForNextKeyframe()
         onState(res.getString(R.string.status_connected))
+    }
+
+    override fun onFallbackStream() {
+        onWarning?.invoke(res.getString(R.string.warn_light_missing))
     }
 
     /** Queda da sessao: o RtspClient ja vai tentar de novo sozinho. */

@@ -221,6 +221,12 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
             onThemeMode = onThemeMode,
             vm = vm,
             onSoftwareDecoder = { vm.changeSoftwareDecoder(it); gridVm.reconnect() },
+            onLightStream = {
+                if (it != vm.lightStream) {
+                    vm.changeLightStream(it)
+                    gridVm.reconnect()
+                }
+            },
             onDismiss = { showSettings = false },
         )
     }
@@ -1179,6 +1185,7 @@ private fun SettingsSheet(
     prefs: android.content.SharedPreferences,
     onThemeMode: (ThemeMode) -> Unit,
     onSoftwareDecoder: (Boolean) -> Unit,
+    onLightStream: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1314,6 +1321,27 @@ private fun SettingsSheet(
                 }
                 Switch(checked = vm.softwareDecoder, onCheckedChange = onSoftwareDecoder)
             }
+
+            Text(stringResource(R.string.quality_title), color = TextLow, style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(true to R.string.quality_light, false to R.string.quality_hd).forEach { (light, label) ->
+                    FilterChip(
+                        selected = vm.lightStream == light,
+                        onClick = { onLightStream(light) },
+                        label = { Text(stringResource(label)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Accent,
+                            selectedLabelColor = OnAccent,
+                            labelColor = TextHigh,
+                        ),
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.quality_desc),
+                color = TextLow,
+                style = MaterialTheme.typography.bodySmall,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

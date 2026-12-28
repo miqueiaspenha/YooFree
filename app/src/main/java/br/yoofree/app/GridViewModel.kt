@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import br.yoofree.app.diag.YooLog
 import br.yoofree.app.net.NetAddress
+import br.yoofree.app.net.StreamPath
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -124,11 +125,11 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val pass = addr.password ?: cam.password
-        val path = addr.path ?: if (addr.port == 10554 || addr.port == 10555) "tcp/av0_0" else "onvif1"
-        YooLog.add("INFO", "GRID", "celula ${index + 1}: conectando ${addr.host}:${addr.port} path=$path")
+        val stream = StreamPath.choose(addr, StreamPrefs.lightStream(prefs))
+        YooLog.add("INFO", "GRID", "celula ${index + 1}: conectando ${addr.host}:${addr.port} path=${stream.path}")
         val s = CameraSession(
             getApplication(), addr.host, addr.port, pass,
-            username = addr.username, path = path,
+            username = addr.username, path = stream.path, fallbackPath = stream.fallback,
             ptzMode = "auto", enablePtz = false,
             softwareDecoder = StreamPrefs.softwareDecoder(prefs),
         ) { msg -> main.post { if (cells.getOrNull(index) === cell) cell.status = msg } }

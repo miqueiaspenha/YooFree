@@ -2,6 +2,7 @@ package br.yoofree.app.rtsp
 
 import android.util.Log
 import br.yoofree.app.diag.YooLog
+import br.yoofree.app.net.StreamPath
 import java.io.InputStream
 import java.io.OutputStream
 import java.math.BigInteger
@@ -26,6 +27,8 @@ class RtspClient(
     private val path: String = "onvif1",
     private val password: String = "",
     private val username: String = "admin",
+    /** Tentado quando [path] nao existe; usar outro caminho gera aviso. */
+    private val fallbackPath: String? = null,
     private val listener: Listener
 ) {
     interface Listener {
@@ -33,6 +36,9 @@ class RtspClient(
         fun onAccessUnit(nals: List<ByteArray>, ptsUs: Long)
         fun onError(message: String, cause: Throwable?)
         fun onDisconnected()
+
+        /** Logo apos onConnected: a camera nao tem o caminho pedido e entrou outro. */
+        fun onFallbackStream() {}
 
         /** A sessao caiu e vai ser refeita sozinha (nao e erro do usuario). */
         fun onStreamLost() {}
@@ -333,10 +339,15 @@ class RtspClient(
         //    DESCRIBE vira plano B, so pra achar tracks de firmwares exoticas.
         var videoUrl: String? = null
         var audioUrl: String? = null
+        var describedUrl: String? = null
         // Portas 10554/10555 sao O-KAM/VeePai/QC12: tenta o perfil av0_* direto
         // antes dos caminhos Yoosee/GW, sem esperar a varredura inteira.
         val okamFirst = if (port == 10554 || port == 10555) OKAM_PATHS.map { urlFor(it) } else emptyList()
-        val directTargets = (okamFirst + listOf("$baseUrl/track1", baseUrl, urlFor("/media/video1"))).distinct()
+        val directTargets = (okamFirst + listOf("$baseUrl/track1", baseUrl) +
+            // Modo Leve sem onvif2: tenta o principal ainda por SETUP direto,
+            // antes de cair no DESCRIBE (que envenena alguns firmwares).
+            (fallbackPath?.let { listOf(urlFor("/$it/track1"), urlFor("/$it")) } ?: emptyList()) +
+            urlFor("/media/video1")).distinct()
         var (setupCode, setupResponse) = runSetup(directTargets)
 
         if (setupCode != 200) {
@@ -352,6 +363,7 @@ class RtspClient(
                 if (code == 200 && sdp.isNotBlank()) {
                     val info = applySdp(sdp, baseUrl)
                     videoUrl = info.videoUrl
+                    describedUrl = info.videoUrl
                     audioUrl = info.audioUrl
                     Log.i(TAG, "SDP video=$videoUrl audio=$audioUrl")
                     YooLog.add("INFO", "RTSP", "SDP video=$videoUrl audio=$audioUrl")
@@ -452,6 +464,12 @@ class RtspClient(
         keepAliveOkLogged = false
         synchronized(writeLock) { ptzByCseq.clear() }
         listener.onConnected()
+        if (fallbackPath != null &&
+            !StreamPath.isRequested(videoTarget, baseUrl, describedUrl, urlFor("/$fallbackPath"))
+        ) {
+            YooLog.add("WARN", "RTSP", "caminho /$cleanPath indisponivel; camera entregou $videoTarget")
+            listener.onFallbackStream()
+        }
         YooLog.add("INFO", "RTSP", "conectado (SETUP OK, PLAY enviado)")
         streamLoop()
     }
@@ -562,7 +580,8 @@ class RtspClient(
         if (closed > 0) {
             YooLog.add("WARN", "RTSP", "camera fechou a conexao em $closed tentativa(s) de SETUP")
         }
-        if (authSeen) {
+        // Um caminho pode dar 401 e o seguinte funcionar: so e erro se nenhum abriu.
+        if (authSeen && code != 200) {
             if (password.isEmpty()) throw AuthRequired()
             fail("SETUP", authResponse)
         }

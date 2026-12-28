@@ -45,7 +45,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Atenção:** software em 1080p pode engasgar em celular fraco. Testar junto com a tarefa 3.
 
-## [ ] 3. Botão HD / Leve
+## [~] 3. Botão HD / Leve
 
 **Por quê:** o app usa sempre `onvif1` (principal). Em outras câmeras Yoosee, `onvif2` é a transmissão secundária.
 
@@ -54,6 +54,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - `RtspClient` tenta outros caminhos quando o pedido falha, e a lista inclui `onvif1`. Se `onvif2` não existir, avisar em vez de mostrar "Leve" com vídeo HD.
 
 **Aceite:** a resolução que aparece no log muda entre HD e Leve.
+
+**Feito:** escolha em Configurações, com padrão Leve. O log mostra `resolucao LxA`. Há aviso sobre o vídeo se a câmera entregar outro caminho ou imagem de 720p ou mais no modo Leve.
 
 ## [ ] 4. Proporção correta da imagem
 

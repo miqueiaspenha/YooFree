@@ -40,6 +40,9 @@ class VideoDecoder(
     /** Dispara no primeiro quadro REALMENTE decodificado (nao no 1o pacote). */
     var onFirstFrame: (() -> Unit)? = null
 
+    /** Tamanho real da imagem (ja recortada), a cada mudanca de formato. */
+    var onVideoSize: ((width: Int, height: Int) -> Unit)? = null
+
     private val lock = Object()
     private val queue = ArrayDeque<Pair<ByteArray, Long>>()
 
@@ -536,7 +539,10 @@ class VideoDecoder(
                     }
                     outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         runCatching { c.outputFormat }.getOrNull()
-                            ?.let { Log.i(TAG, "formato de saida: $it") }
+                            ?.let {
+                                Log.i(TAG, "formato de saida: $it")
+                                publishSize(it)
+                            }
                     }
                     else -> return true
                 }
@@ -545,6 +551,22 @@ class VideoDecoder(
             codecFailed(e, "drainOutput")
             return false
         }
+    }
+
+    private fun publishSize(f: MediaFormat) {
+        // crop-*: a area util; width/height podem incluir o alinhamento (1088).
+        val cropped = listOf("crop-left", "crop-right", "crop-top", "crop-bottom").all(f::containsKey)
+        val size = runCatching {
+            if (cropped) {
+                (f.getInteger("crop-right") - f.getInteger("crop-left") + 1) to
+                    (f.getInteger("crop-bottom") - f.getInteger("crop-top") + 1)
+            } else {
+                f.getInteger(MediaFormat.KEY_WIDTH) to f.getInteger(MediaFormat.KEY_HEIGHT)
+            }
+        }.getOrNull() ?: return
+        Log.i(TAG, "resolucao ${size.first}x${size.second}")
+        YooLog.add("INFO", "DEC", "resolucao ${size.first}x${size.second}")
+        onVideoSize?.invoke(size.first, size.second)
     }
 
     private companion object {

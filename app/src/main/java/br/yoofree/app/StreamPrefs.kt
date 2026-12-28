@@ -8,9 +8,16 @@ import android.content.SharedPreferences
  */
 internal object StreamPrefs {
     private const val KEY_SOFTWARE = "softwareDecoder"
+    private const val KEY_LIGHT = "lightStream"
 
     fun softwareDecoder(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_SOFTWARE, true)
 
     fun setSoftwareDecoder(prefs: SharedPreferences, on: Boolean) =
         prefs.edit().putBoolean(KEY_SOFTWARE, on).apply()
+
+    /** true = Leve (transmissao secundaria); false = HD. */
+    fun lightStream(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_LIGHT, true)
+
+    fun setLightStream(prefs: SharedPreferences, on: Boolean) =
+        prefs.edit().putBoolean(KEY_LIGHT, on).apply()
 }
