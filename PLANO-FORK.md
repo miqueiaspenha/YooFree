@@ -69,6 +69,12 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** a conta está em `VideoFit`, aplicada como escala na `TextureView`, sem recriar a surface.
 
+## [~] Extra. Tela preta ao girar
+
+**Por quê:** girar recriava a `TextureView` e o decodificador, e a imagem só voltava no próximo quadro-chave (até 3 s).
+
+**Feito:** `SurfaceKeeper` guarda a área de vídeo no ViewModel e a entrega à tela nova, na tela única e na grade. Testado com 8 giros por adb na tela única, com decodificador por software. Falta testar a grade.
+
 ## [ ] 5. Borrões por descarte de quadros
 
 **Por quê:** em `VideoDecoder.feed`, com a fila cheia (`MAX_QUEUE`), o quadro novo é descartado e os seguintes continuam entrando. Eles dependem do que foi perdido, e a imagem fica corrompida.

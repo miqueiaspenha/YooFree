@@ -1,6 +1,5 @@
 package br.yoofree.app.ui
 
-import android.view.Surface
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -232,32 +231,10 @@ private fun GridCellSurface(
                 scaleY = fitY
             },
             factory = { ctx ->
-                TextureView(ctx).apply {
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(
-                            st: android.graphics.SurfaceTexture, w: Int, h: Int,
-                        ) {
-                            // Conecta a celula (ou reanexa a surface apos a tela
-                            // cheia devolver o video para a grade).
-                            vm.setCellSurface(index, Surface(st))
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(
-                            st: android.graphics.SurfaceTexture, w: Int, h: Int,
-                        ) {}
-
-                        override fun onSurfaceTextureDestroyed(
-                            st: android.graphics.SurfaceTexture,
-                        ): Boolean {
-                            // NAO tira a surface do decoder aqui: a tela cheia
-                            // assume logo depois (mesma regra do VideoSurface).
-                            return true
-                        }
-
-                        override fun onSurfaceTextureUpdated(
-                            st: android.graphics.SurfaceTexture,
-                        ) {}
-                    }
+                TextureView(ctx).also { view ->
+                    // Conecta a celula; a tela cheia e a grade dividem a mesma
+                    // surface, entao trocar entre elas nao mexe no decoder.
+                    vm.surfaceKeepers[index].attach(view) { vm.setCellSurface(index, it) }
                 }
             },
         )

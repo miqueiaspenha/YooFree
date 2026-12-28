@@ -6,11 +6,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.SurfaceTexture
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.view.Surface
 import android.view.TextureView
 import android.view.WindowManager
 import android.widget.Toast
@@ -634,28 +632,13 @@ private fun VideoSurface(
                     rotationZ = vm.rotation.toFloat()
                 },
             factory = { ctx ->
-                TextureView(ctx).apply {
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                            onSurfaceReady(true)
-                            vm.setSurface(Surface(st))
-                            // Auto-conexao (fork TV): com endereco salvo nos
-                            // prefs, conecta assim que a superficie existir.
-                            vm.tryAutoConnect()
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
-
-                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            // NAO libera o codec aqui: na rotacao/recomposicao o
-                            // TextureView destroi o antigo ANTES de publicar o novo;
-                            // se matarmos o decoder nesse instante, a tela fica preta
-                            // mesmo com stream rodando. O novo onSurfaceTextureAvailable
-                            // ja sobrescreve a surface por dentro do decoder sem parar.
-                            return true
-                        }
-
-                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+                TextureView(ctx).also { view ->
+                    vm.surfaceKeeper.attach(view) { surface ->
+                        onSurfaceReady(true)
+                        vm.setSurface(surface)
+                        // Auto-conexao (fork TV): com endereco salvo nos
+                        // prefs, conecta assim que a superficie existir.
+                        vm.tryAutoConnect()
                     }
                 }
             }

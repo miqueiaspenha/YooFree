@@ -105,6 +105,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private var sessionGen = 0
     private val reconnectTask = Runnable { if (!connected) toggleConnection() }
     private var currentSurface: Surface? = null
+    internal val surfaceKeeper = SurfaceKeeper()
     @Volatile private var foreground = true
 
     fun setSurface(surface: Surface?) {
@@ -455,6 +456,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         cancelRepeat()
         session?.disconnect()
         session = null
+        surfaceKeeper.release()
     }
 
     private companion object {

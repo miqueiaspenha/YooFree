@@ -58,6 +58,7 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Surfaces atuais por celula (sobrevivem a reconstrucao das celulas). */
     private val surfaces = arrayOfNulls<Surface>(4)
+    internal val surfaceKeepers = List(4) { SurfaceKeeper() }
 
     /**
      * Geracao da lista: cada disconnectAll/saveCamara invalida os agendamentos
@@ -107,9 +108,12 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun setCellSurface(index: Int, surface: Surface?) {
         if (index !in 0..3) return
-        if (surface == surfaces[index]) return
-        surfaces[index] = surface
-        cells.getOrNull(index)?.session?.setSurface(surface)
+        // A mesma surface volta apos girar ou reabrir a grade: nao mexe no
+        // decoder, mas ainda precisa conectar se a celula estiver parada.
+        if (surface != surfaces[index]) {
+            surfaces[index] = surface
+            cells.getOrNull(index)?.session?.setSurface(surface)
+        }
         if (surface != null) {
             val g = gen
             main.postDelayed({ if (g == gen) tryConnectCell(index) }, CONNECT_STAGGER_MS * index)
@@ -216,6 +220,7 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         gen++
         cells.forEach { it.session?.disconnect(); it.session = null }
+        surfaceKeepers.forEach { it.release() }
     }
 
     private companion object {
