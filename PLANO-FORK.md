@@ -96,13 +96,15 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Aceite:** sob carga a imagem pode pausar, mas não borra.
 
-## [ ] 6. Tela simples
+## [~] 6. Tela simples
 
 **Por quê:** a usuária final é leiga.
 
 - Abrir direto no vídeo, com botões grandes para girar e ligar o som.
 - Esconder endereço, senha e opções técnicas nas configurações.
 - Mensagens de erro sem termos técnicos, por exemplo "Conecte no Wi-Fi de casa".
+
+**Feito:** `SimpleScreen`, ligada por padrão, com opção em Configurações para voltar à tela completa. Botões: girar imagem, som e setas da câmera. Erros classificados em `ConnectProblem`. Na tela simples, o vídeo para 30 s após sair do app e volta ao abrir. Testado por adb: abertura, saída e volta, e câmera inacessível. Falta testar o aviso de Wi-Fi, o de senha e o uso pela usuária final.
 
 ## Backlog de testes
 

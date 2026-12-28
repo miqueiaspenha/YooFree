@@ -146,8 +146,6 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
     val prefs = remember {
         context.applicationContext.getSharedPreferences("yoofree", Context.MODE_PRIVATE)
     }
-    if (vm.host.isEmpty()) vm.host = prefs.getString("host", "") ?: ""
-    if (vm.password.isEmpty()) vm.password = prefs.getString("pass", "") ?: ""
     vm.ptzInvert = prefs.getBoolean("ptzInvert", false)
     vm.ptzMode = prefs.getString("ptzMode", "auto") ?: "auto"
     var showSettings by remember { mutableStateOf(false) }
@@ -187,7 +185,7 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    if (landscape && viewMode == "grid") {
+    if (landscape && viewMode == "grid" && !vm.simpleScreen) {
         GridScreen(
             vm = gridVm,
             cameraVm = vm,
@@ -210,6 +208,8 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
                 prefs.edit().putString("viewMode", "grid").apply()
             },
         )
+    } else if (vm.simpleScreen) {
+        SimplePortraitScreen(vm, onOpenSettings = { showSettings = true })
     } else {
         PortraitScreen(vm, prefs, onOpenSettings = { showSettings = true })
     }
@@ -219,6 +219,13 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
             prefs = prefs,
             onThemeMode = onThemeMode,
             vm = vm,
+            onSimpleScreen = { on ->
+                // A tela simples nao tem grade: solta as cameras dela.
+                gridVm.disconnectAll()
+                viewMode = "single"
+                prefs.edit().putString("viewMode", "single").apply()
+                vm.changeSimpleScreen(on)
+            },
             onSoftwareDecoder = { vm.changeSoftwareDecoder(it); gridVm.reconnect() },
             onLightStream = {
                 if (it != vm.lightStream) {
@@ -357,7 +364,7 @@ private fun LandscapeScreen(
                 ) {
                     StatusPill(vm, maxWidth = 320.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassIconButton(
+                        if (!vm.simpleScreen) GlassIconButton(
                             icon = Icons.Rounded.GridView,
                             description = stringResource(R.string.grid_view),
                             onClick = { bump(); onEnterGrid() },
@@ -406,7 +413,7 @@ private fun LandscapeDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            YooIconButton(
+            if (!vm.simpleScreen || !vm.connected) YooIconButton(
                 icon = Icons.Rounded.PowerSettingsNew,
                 description = stringResource(if (vm.connected) R.string.action_disconnect else R.string.action_connect),
                 enabled = vm.connected || vm.host.isNotBlank(),
@@ -420,7 +427,7 @@ private fun LandscapeDock(
                     vm.toggleConnection()
                 },
             )
-            YooIconButton(
+            if (!vm.simpleScreen) YooIconButton(
                 icon = if (vm.recording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
                 description = stringResource(if (vm.recording) R.string.desc_record_stop else R.string.desc_record_start),
                 enabled = vm.connected,
@@ -438,8 +445,10 @@ private fun LandscapeDock(
 
             HudDivider()
 
-            InlineZoom(vm, bump)
-            HudDivider()
+            if (!vm.simpleScreen) {
+                InlineZoom(vm, bump)
+                HudDivider()
+            }
             InlinePtz(vm, bump)
         }
     }
@@ -525,7 +534,7 @@ private fun PtzArrow(
 }
 
 @Composable
-private fun Header(vm: CameraViewModel, onOpenSettings: () -> Unit) {
+internal fun Header(vm: CameraViewModel, onOpenSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -559,7 +568,7 @@ private fun Header(vm: CameraViewModel, onOpenSettings: () -> Unit) {
 @Composable
 private fun StatusPill(vm: CameraViewModel, maxWidth: Dp = 190.dp) {
     val dotColor = when {
-        vm.connected -> Good
+        if (vm.simpleScreen) vm.streaming else vm.connected -> Good
         vm.scanning -> Accent
         else -> TextLow.copy(alpha = 0.6f)
     }
@@ -579,7 +588,13 @@ private fun StatusPill(vm: CameraViewModel, maxWidth: Dp = 190.dp) {
                 .background(dotColor, CircleShape)
         )
         Text(
-            text = vm.status,
+            text = if (vm.simpleScreen) stringResource(
+                when {
+                    vm.streaming -> R.string.simple_status_live
+                    vm.connected -> R.string.simple_status_opening
+                    else -> R.string.simple_status_off
+                }
+            ) else vm.status,
             color = TextLow,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
@@ -590,7 +605,7 @@ private fun StatusPill(vm: CameraViewModel, maxWidth: Dp = 190.dp) {
 }
 
 @Composable
-private fun VideoSurface(
+internal fun VideoSurface(
     vm: CameraViewModel,
     modifier: Modifier,
     rounded: Boolean = true,
@@ -644,7 +659,9 @@ private fun VideoSurface(
             }
         )
 
-        if (!vm.connected) {
+        if (vm.simpleScreen) {
+            SimpleVideoMessage(vm)
+        } else if (!vm.connected) {
             EmptyVideoHint(compact = !rounded)
         } else if (vm.streaming) {
             LiveBadge(
@@ -760,114 +777,120 @@ private fun ConnectArea(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val hostError = vm.host.isNotBlank() && NetAddress.parse(vm.host) == null
-                    OutlinedTextField(
-                        value = vm.host,
-                        onValueChange = { vm.host = it },
-                        label = { Text(stringResource(R.string.label_camera_ip)) },
-                        placeholder = { Text(stringResource(R.string.hint_camera_ip), style = MaterialTheme.typography.bodySmall) },
-                        supportingText = if (hostError) {
-                            { Text(stringResource(R.string.error_invalid_address), color = MaterialTheme.colorScheme.error) }
-                        } else null,
-                        isError = hostError,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Next,
-                        ),
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = MaterialTheme.shapes.large,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Accent,
-                            unfocusedBorderColor = Hairline,
-                            focusedLabelColor = Accent,
-                            unfocusedLabelColor = TextLow,
-                            cursorColor = Accent,
-                            focusedTextColor = TextHigh,
-                            unfocusedTextColor = TextHigh,
-                        ),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = { vm.scanNetwork() },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = TextHigh,
-                        ),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 16.dp,
-                            vertical = 8.dp,
-                        ),
-                        modifier = Modifier.height(56.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(if (vm.scanning) R.string.action_stop_search else R.string.action_search),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+            CameraFields(vm)
+        }
+        ConnectButton(vm, prefs, surfaceReady)
+    }
+}
 
-                OutlinedTextField(
-                    value = vm.password,
-                    onValueChange = { vm.password = it },
-                    label = { Text(stringResource(R.string.label_rtsp_password)) },
-                    supportingText = { Text(stringResource(R.string.help_rtsp_password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    shape = MaterialTheme.shapes.large,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Accent,
-                        unfocusedBorderColor = Hairline,
-                        focusedLabelColor = Accent,
-                        unfocusedLabelColor = TextLow,
-                        cursorColor = Accent,
-                        focusedTextColor = TextHigh,
-                        unfocusedTextColor = TextHigh,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+/** Endereco, busca na rede e senha da camera. */
+@Composable
+private fun CameraFields(vm: CameraViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val hostError = vm.host.isNotBlank() && NetAddress.parse(vm.host) == null
+            OutlinedTextField(
+                value = vm.host,
+                onValueChange = { vm.host = it },
+                label = { Text(stringResource(R.string.label_camera_ip)) },
+                placeholder = { Text(stringResource(R.string.hint_camera_ip), style = MaterialTheme.typography.bodySmall) },
+                supportingText = if (hostError) {
+                    { Text(stringResource(R.string.error_invalid_address), color = MaterialTheme.colorScheme.error) }
+                } else null,
+                isError = hostError,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next,
+                ),
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = MaterialTheme.shapes.large,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Accent,
+                    unfocusedBorderColor = Hairline,
+                    focusedLabelColor = Accent,
+                    unfocusedLabelColor = TextLow,
+                    cursorColor = Accent,
+                    focusedTextColor = TextHigh,
+                    unfocusedTextColor = TextHigh,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = { vm.scanNetwork() },
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = TextHigh,
+                ),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
+                ),
+                modifier = Modifier.height(56.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(if (vm.scanning) R.string.action_stop_search else R.string.action_search),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
 
-                AnimatedVisibility(
-                    visible = vm.foundHosts.isNotEmpty(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        vm.foundHosts.forEach { ip ->
-                            OutlinedButton(
-                                onClick = { vm.host = ip },
-                                shape = CircleShape,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_camera_at, ip),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextHigh,
-                                )
-                            }
-                        }
+        OutlinedTextField(
+            value = vm.password,
+            onValueChange = { vm.password = it },
+            label = { Text(stringResource(R.string.label_rtsp_password)) },
+            supportingText = { Text(stringResource(R.string.help_rtsp_password)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            shape = MaterialTheme.shapes.large,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Accent,
+                unfocusedBorderColor = Hairline,
+                focusedLabelColor = Accent,
+                unfocusedLabelColor = TextLow,
+                cursorColor = Accent,
+                focusedTextColor = TextHigh,
+                unfocusedTextColor = TextHigh,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        AnimatedVisibility(
+            visible = vm.foundHosts.isNotEmpty(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                vm.foundHosts.forEach { ip ->
+                    OutlinedButton(
+                        onClick = { vm.host = ip },
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_camera_at, ip),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextHigh,
+                        )
                     }
                 }
             }
         }
-        ConnectButton(vm, prefs, surfaceReady)
     }
 }
 
@@ -990,6 +1013,21 @@ private fun ZoomStepper(vm: CameraViewModel, compact: Boolean) {
             container = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
+}
+
+/** Seta que move a camera: toque = um passo; segurar = continuo. */
+@Composable
+internal fun PtzHoldButton(vm: CameraViewModel, icon: ImageVector, desc: Int, command: String, size: Dp) {
+    HoldIconButton(
+        icon = icon,
+        description = stringResource(desc),
+        onTap = { vm.ptz(command) },
+        onHoldStart = { vm.ptzStart(command) },
+        onHoldEnd = { vm.ptzStop(command) },
+        enabled = vm.connected,
+        size = size,
+        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
 }
 
 @Composable
@@ -1171,6 +1209,7 @@ private fun SettingsSheet(
     vm: CameraViewModel,
     prefs: android.content.SharedPreferences,
     onThemeMode: (ThemeMode) -> Unit,
+    onSimpleScreen: (Boolean) -> Unit,
     onSoftwareDecoder: (Boolean) -> Unit,
     onLightStream: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -1261,6 +1300,37 @@ private fun SettingsSheet(
                     color = TextHigh,
                     style = MaterialTheme.typography.titleLarge,
                 )
+            }
+
+            if (vm.simpleScreen) {
+                Text(stringResource(R.string.camera_title), color = TextHigh, style = MaterialTheme.typography.titleMedium)
+                CameraFields(vm)
+                if (vm.scanning || !vm.connected) {
+                    Text(vm.status, color = TextLow, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = { vm.connectWithNewAddress(); onDismiss() },
+                    enabled = NetAddress.parse(vm.host) != null,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(stringResource(R.string.camera_save), style = MaterialTheme.typography.titleMedium) }
+                HorizontalDivider(color = Hairline)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.simple_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.simple_desc),
+                        color = TextLow,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.simpleScreen, onCheckedChange = onSimpleScreen)
             }
 
             Text(stringResource(R.string.theme_title), color = TextLow, style = MaterialTheme.typography.labelMedium)

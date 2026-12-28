@@ -9,6 +9,7 @@ import br.yoofree.app.media.Mp4Muxer
 import br.yoofree.app.media.VideoDecoder
 import br.yoofree.app.net.OnvifPtz
 import br.yoofree.app.net.StreamPath
+import br.yoofree.app.rtsp.ConnectProblem
 import br.yoofree.app.rtsp.RtspClient
 import java.io.File
 import java.text.SimpleDateFormat
@@ -61,6 +62,11 @@ class CameraSession(
     @Volatile private var firstFrameSent = false
     /** Aviso que precisa ficar visivel sobre o video ("" = nenhum). */
     var onWarning: ((String) -> Unit)? = null
+    /** Falha de conexao, ja classificada para a tela simples. */
+    var onProblem: ((ConnectProblem) -> Unit)? = null
+    /** Primeiro pacote de som: nem toda transmissao tem audio. */
+    var onSound: (() -> Unit)? = null
+    @Volatile private var soundSeen = false
     /** Tamanho real do video, para a tela manter a proporcao. */
     var onVideoSize: ((width: Int, height: Int) -> Unit)? = null
 
@@ -146,6 +152,10 @@ class CameraSession(
     fun setRetryAllowed(allowed: Boolean) = client.setRetryAllowed(allowed)
 
     override fun onAudio(payload: ByteArray, payloadType: Int, rtpTimestamp: Long) {
+        if (!soundSeen) {
+            soundSeen = true
+            onSound?.invoke()
+        }
         audio.feed(payload, payloadType, rtpTimestamp)
     }
 
@@ -298,6 +308,8 @@ class CameraSession(
             message
         }
         onState(res.getString(R.string.status_error, text))
+        // Sem causa = aviso avulso (PTZ fora da sessao), nao falha de conexao.
+        if (cause != null) onProblem?.invoke(ConnectProblem.of(cause))
     }
 
     override fun onDisconnected() {

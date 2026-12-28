@@ -137,6 +137,26 @@
     <!-- Opções de vídeo (fork) -->
     <string name="software_decoder_title">Decodificar por software</string>
     <string name="software_decoder_desc">Evita o chip de vídeo do celular, que pode travar ou reiniciar alguns aparelhos. Gasta mais bateria. Trocar refaz a conexão.</string>
+    <string name="simple_title">Tela simples</string>
+    <string name="simple_desc">Só o vídeo e poucos botões grandes. Desligue para ter zoom, gravação e a grade.</string>
+    <string name="simple_rotate">Girar imagem</string>
+    <string name="simple_setup">Configurar câmera</string>
+    <string name="simple_retry">Tentar de novo</string>
+    <string name="simple_watch">Ver câmera</string>
+    <string name="simple_no_sound">Sem som</string>
+    <string name="simple_no_sound_help">A câmera não está enviando som. Algumas só enviam na qualidade HD (veja em Configurações).</string>
+    <string name="simple_opening">Abrindo a câmera…</string>
+    <string name="simple_need_setup">A câmera ainda não foi configurada. Toque em Configurar câmera.</string>
+    <string name="simple_stopped">A câmera está parada.</string>
+    <string name="simple_status_live">Ao vivo</string>
+    <string name="simple_status_opening">Abrindo…</string>
+    <string name="simple_status_off">Parada</string>
+    <string name="camera_title">Câmera</string>
+    <string name="camera_save">Salvar e conectar</string>
+    <string name="problem_password">A senha da câmera está faltando ou errada. Confira em Configurações.</string>
+    <string name="problem_wifi">Conecte no Wi-Fi de casa para ver a câmera.</string>
+    <string name="problem_camera_off">Não encontrei a câmera. Veja se ela está na tomada e se este celular está no Wi-Fi de casa.</string>
+    <string name="problem_camera">A câmera respondeu, mas o vídeo não abriu. Tire-a da tomada, espere um pouco e ligue de novo.</string>
     <string name="quality_title">Qualidade da imagem</string>
     <string name="quality_light">Leve</string>
     <string name="quality_hd">HD</string>

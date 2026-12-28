@@ -2,6 +2,8 @@ package br.yoofree.app
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +18,7 @@ import br.yoofree.app.media.VideoFit
 import br.yoofree.app.net.LanScanner
 import br.yoofree.app.net.NetAddress
 import br.yoofree.app.net.StreamPath
+import br.yoofree.app.rtsp.ConnectProblem
 
 /**
  * Guarda a sessao da camera fora da Activity, para sobreviver a rotacao de tela
@@ -48,6 +51,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** true = Leve, false = HD. Tambem lido antes da auto-conexao. */
     var lightStream by mutableStateOf(StreamPrefs.lightStream(prefs))
+        private set
+    var simpleScreen by mutableStateOf(StreamPrefs.simpleScreen(prefs))
+        private set
+    /** Explicacao da ultima falha, sem termos tecnicos (null = nenhuma). */
+    var problem by mutableStateOf<String?>(null)
+        private set
+    /** A camera esta mandando som nesta conexao. */
+    var hasSound by mutableStateOf(false)
         private set
     /** Aviso fixo sobre o video ("" = nenhum). */
     var warning by mutableStateOf("")
@@ -113,6 +124,35 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         session?.setSurface(surface)
     }
 
+    fun changeSimpleScreen(on: Boolean) {
+        simpleScreen = on
+        StreamPrefs.setSimpleScreen(prefs, on)
+    }
+
+    /** Botao "Salvar e conectar" das configuracoes. */
+    fun connectWithNewAddress() {
+        if (connected) reconnect() else toggleConnection()
+    }
+
+    private fun describe(p: ConnectProblem): String = res.getString(
+        when (p) {
+            ConnectProblem.PASSWORD -> R.string.problem_password
+            ConnectProblem.UNREACHABLE ->
+                if (onLocalNetwork()) R.string.problem_camera_off else R.string.problem_wifi
+            ConnectProblem.CAMERA -> R.string.problem_camera
+        }
+    )
+
+    /** Wi-Fi, cabo ou VPN: so com dados moveis a camera nunca e alcancada. */
+    private fun onLocalNetwork(): Boolean {
+        val cm = getApplication<Application>()
+            .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    }
+
     fun changeSoftwareDecoder(on: Boolean) {
         softwareDecoder = on
         StreamPrefs.setSoftwareDecoder(prefs, on)
@@ -139,6 +179,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleConnection() {
         main.removeCallbacks(reconnectTask)
         warning = ""
+        problem = null
+        hasSound = false
         if (connected) {
             cancelRepeat()
             session?.disconnect()
@@ -182,7 +224,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            s.onFirstFrame = { main.post { if (gen == sessionGen) streaming = true } }
+            s.onFirstFrame = { main.post { if (gen == sessionGen) { streaming = true; problem = null } } }
+            s.onProblem = { p -> main.post { if (gen == sessionGen) problem = describe(p) } }
+            s.onSound = { main.post { if (gen == sessionGen) hasSound = true } }
             s.onLost = {
                 main.post {
                     if (gen != sessionGen) return@post
@@ -220,6 +264,19 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun setAppForeground(value: Boolean) {
         foreground = value
         session?.setRetryAllowed(value)
+        main.removeCallbacks(backgroundStop)
+        if (!simpleScreen) return
+        // A tela simples nao tem botao de desligar: para sozinha ao sair e
+        // volta sozinha ao abrir. A espera cobre o giro e saidas rapidas.
+        if (!value) main.postDelayed(backgroundStop, BACKGROUND_STOP_MS)
+        else if (currentSurface != null) tryAutoConnect()
+    }
+
+    private val backgroundStop = Runnable {
+        if (!foreground && connected && !recording) {
+            YooLog.add("INFO", "SES", "app fora da tela; parando o video")
+            toggleConnection()
+        }
     }
 
     private fun noteDrop() {
@@ -453,6 +510,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         scanner?.cancel()
         main.removeCallbacks(reconnectTask)
+        main.removeCallbacks(backgroundStop)
         cancelRepeat()
         session?.disconnect()
         session = null
@@ -462,6 +520,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val MAX_ZOOM = 5f
         const val RECONNECT_DELAY_MS = 1_000L
+        const val BACKGROUND_STOP_MS = 30_000L
         /** Repeticao do comando enquanto o botao fica pressionado. */
         const val PTZ_REPEAT_MS = 400L
     }
