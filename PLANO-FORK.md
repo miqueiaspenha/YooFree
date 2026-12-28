@@ -12,13 +12,15 @@ Status: `[ ]` a fazer, `[~]` feito, falta testar no celular, `[x]` validado no c
 - O que parece estranho:
 - Linha do relatório de diagnóstico que começa com `codec` (mostra qual decodificador foi usado):
 
+**Validação em 2026-12-28:** itens `[x]` confirmados pelo usuário em um celular modelo 2412DPC0AG, na tela única. Nele, o decodificador foi `c2.android.hevc.decoder` e o Leve veio em 640x360. Falta testar o celular fraco, a grade e a troca para HD.
+
 ## [x] 0. Compilar sem mudar nada
 
 Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito em 2026-12-28** (não depende do celular): 36 testes passando e APK gerado com JDK 21 e Android SDK 34.
 
-## [~] 1. Identidade própria
+## [x] 1. Identidade própria
 
 **Por quê:** instalar ao lado do original e não receber por cima o APK dele.
 
@@ -57,7 +59,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** escolha em Configurações, com padrão Leve. O log mostra `resolucao LxA`. Há aviso sobre o vídeo se a câmera entregar outro caminho ou imagem de 720p ou mais no modo Leve.
 
-## [~] 4. Proporção correta da imagem
+## [x] 4. Proporção correta da imagem
 
 **Por quê:** a `TextureView` ocupa toda a área com `fillMaxSize()` e estica o vídeo.
 
@@ -69,7 +71,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** a conta está em `VideoFit`, aplicada como escala na `TextureView`, sem recriar a surface.
 
-## [~] Extra. Tela preta ao girar
+## [x] Extra. Tela preta ao girar
 
 **Por quê:** girar recriava a `TextureView` e o decodificador, e a imagem só voltava no próximo quadro-chave (até 3 s).
 
