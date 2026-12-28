@@ -18,7 +18,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito em 2026-12-28** (não depende do celular): 36 testes passando e APK gerado com JDK 21 e Android SDK 34.
 
-## [ ] 1. Identidade própria
+## [~] 1. Identidade própria
 
 **Por quê:** instalar ao lado do original e não receber por cima o APK dele.
 
@@ -27,6 +27,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - `UpdateChecker.kt` baixa o APK do projeto original. Desativar o aviso e o botão, ou apontar para o fork.
 
 **Aceite:** os dois apps instalados juntos, sem oferta de atualização do original.
+
+**Feito:** `br.yoofree.leve`, nome "YooFree Leve", atualização desligada por `UpdateChecker.ENABLED`. O botão "Enviar relatório de falha" ainda abre uma issue no projeto original.
 
 ## [ ] 2. Opção "Decodificar por software"
 

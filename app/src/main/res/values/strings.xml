@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">YooFree</string>
+    <string name="app_name">YooFree Leve</string>
     <string name="app_tagline">Local camera · no cloud</string>
 
     <!-- Video area -->
@@ -98,7 +98,7 @@
     <string name="update_available">Version %1$s is available.</string>
     <string name="update_download">Download</string>
     <string name="update_failed">Could not check for updates (offline?).</string>
-    <string name="version_line">YooFree v%1$s</string>
+    <string name="version_line">YooFree Leve v%1$s</string>
     <string name="license_line">GPL-3.0 — no cloud, no account, no ads.</string>
     <string name="link_site">Official site: yoofree.qd.je</string>
     <string name="link_source">Source code: GitHub/Wennington123/YooFree</string>
@@ -127,11 +127,11 @@
 
     <!-- Battery / Doze -->
     <string name="battery_hint_title">Connection drops may be battery saving</string>
-    <string name="battery_hint_body">Allow YooFree to run without battery optimization (Settings → Battery → YooFree → Don\'t optimize).</string>
+    <string name="battery_hint_body">Allow YooFree Leve to run without battery optimization (Settings → Battery → YooFree Leve → Don\'t optimize).</string>
     <string name="battery_hint_action">Open</string>
     <string name="battery_hint_failed">Could not open battery settings</string>
     <string name="battery_opt_title">Battery optimization</string>
-    <string name="battery_opt_desc">If the Wi-Fi sleeps in the background, allow YooFree to run without optimization for long sessions.</string>
+    <string name="battery_opt_desc">If the Wi-Fi sleeps in the background, allow YooFree Leve to run without optimization for long sessions.</string>
     <string name="battery_opt_open">Open</string>
 
     <!-- PTZ mode -->

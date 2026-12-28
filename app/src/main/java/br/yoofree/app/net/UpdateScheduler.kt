@@ -22,7 +22,7 @@ object UpdateScheduler {
     private const val JOB_ID = 4201
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
-    fun isEnabled(ctx: Context): Boolean =
+    fun isEnabled(ctx: Context): Boolean = UpdateChecker.ENABLED &&
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
 
     fun setEnabled(ctx: Context, enabled: Boolean) {
@@ -38,7 +38,7 @@ object UpdateScheduler {
     /** Chamado ao abrir o app: se o aviso esta ligado, verifica se ja venceu. */
     fun onChange(ctx: Context) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_ENABLED, false)) return
+        if (!isEnabled(ctx)) return
         val last = prefs.getLong(KEY_LAST_CHECK, 0L)
         val wait = (last + DAY_MS - System.currentTimeMillis()).coerceAtLeast(0L)
         schedule(ctx, wait)

@@ -34,7 +34,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "br.yoofree.app"
+        applicationId = "br.yoofree.leve"
         minSdk = 24
         targetSdk = 34
         versionCode = 27

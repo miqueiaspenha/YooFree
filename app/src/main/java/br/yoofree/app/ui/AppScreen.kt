@@ -526,7 +526,7 @@ private fun Header(vm: CameraViewModel, onOpenSettings: () -> Unit) {
     ) {
         Column {
             Text(
-                text = "YooFree",
+                text = stringResource(R.string.app_name),
                 color = TextHigh,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
@@ -1500,64 +1500,66 @@ private fun SettingsSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.version_line, version), color = TextHigh, style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.update_notify_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(R.string.update_notify_desc),
-                            color = TextLow,
-                            style = MaterialTheme.typography.bodySmall,
+                if (br.yoofree.app.net.UpdateChecker.ENABLED) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.update_notify_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(R.string.update_notify_desc),
+                                color = TextLow,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Switch(
+                            checked = updateNotify,
+                            onCheckedChange = { setUpdateNotify(it) },
                         )
                     }
-                    Switch(
-                        checked = updateNotify,
-                        onCheckedChange = { setUpdateNotify(it) },
-                    )
-                }
-                OutlinedButton(
-                    enabled = !checkingUpdate,
-                    onClick = {
-                        checkingUpdate = true
-                        updateStatus = null
-                        scope.launch {
-                            br.yoofree.app.net.UpdateChecker.check()
-                                .onSuccess { update ->
-                                    checkingUpdate = false
-                                    updateVersion = update?.version
-                                    updateStatus = if (update == null) {
-                                        context.getString(R.string.update_uptodate)
-                                    } else {
-                                        context.getString(R.string.update_available, update.version)
-                                    }
-                                }
-                                .onFailure {
-                                    checkingUpdate = false
-                                    updateVersion = null
-                                    updateStatus = context.getString(R.string.update_failed)
-                                }
-                        }
-                    },
-                    shape = CircleShape,
-                ) {
-                    Text(stringResource(if (checkingUpdate) R.string.update_checking else R.string.update_check))
-                }
-                updateStatus?.let {
-                    Text(it, color = TextLow, style = MaterialTheme.typography.bodySmall)
-                }
-                updateVersion?.let {
-                    Button(
+                    OutlinedButton(
+                        enabled = !checkingUpdate,
                         onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(br.yoofree.app.net.UpdateChecker.APK_URL)))
-                            }.onFailure {
-                                Toast.makeText(context, context.getString(R.string.toast_no_browser), Toast.LENGTH_SHORT).show()
+                            checkingUpdate = true
+                            updateStatus = null
+                            scope.launch {
+                                br.yoofree.app.net.UpdateChecker.check()
+                                    .onSuccess { update ->
+                                        checkingUpdate = false
+                                        updateVersion = update?.version
+                                        updateStatus = if (update == null) {
+                                            context.getString(R.string.update_uptodate)
+                                        } else {
+                                            context.getString(R.string.update_available, update.version)
+                                        }
+                                    }
+                                    .onFailure {
+                                        checkingUpdate = false
+                                        updateVersion = null
+                                        updateStatus = context.getString(R.string.update_failed)
+                                    }
                             }
                         },
                         shape = CircleShape,
-                    ) { Text(stringResource(R.string.update_download)) }
+                    ) {
+                        Text(stringResource(if (checkingUpdate) R.string.update_checking else R.string.update_check))
+                    }
+                    updateStatus?.let {
+                        Text(it, color = TextLow, style = MaterialTheme.typography.bodySmall)
+                    }
+                    updateVersion?.let {
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(br.yoofree.app.net.UpdateChecker.APK_URL)))
+                                }.onFailure {
+                                    Toast.makeText(context, context.getString(R.string.toast_no_browser), Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            shape = CircleShape,
+                        ) { Text(stringResource(R.string.update_download)) }
+                    }
                 }
                 Text(
                     stringResource(R.string.license_line),

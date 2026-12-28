@@ -17,6 +17,12 @@ import java.net.URL
  */
 object UpdateChecker {
 
+    /**
+     * Desligado neste fork: as releases abaixo sao do projeto original, com
+     * outra assinatura e outro applicationId. Esconde o aviso e o botao.
+     */
+    const val ENABLED = false
+
     private const val RELEASES_API =
         "https://api.github.com/repos/Wennington123/YooFree/releases?per_page=30"
 
@@ -35,6 +41,7 @@ object UpdateChecker {
 
     /** Versao bloqueante, usada pelo JobScheduler (fora da main thread). */
     fun checkNow(): Update? {
+        if (!ENABLED) return null
         val conn = (URL(RELEASES_API).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
             readTimeout = 8_000

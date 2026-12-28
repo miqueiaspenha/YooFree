@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">YooFree</string>
+    <string name="app_name">YooFree Leve</string>
     <string name="app_tagline">Câmera local · sem nuvem</string>
 
     <!-- Video area -->
@@ -98,7 +98,7 @@
     <string name="update_available">A versão %1$s está disponível.</string>
     <string name="update_download">Baixar</string>
     <string name="update_failed">Não foi possível verificar (sem internet?).</string>
-    <string name="version_line">YooFree v%1$s</string>
+    <string name="version_line">YooFree Leve v%1$s</string>
     <string name="license_line">GPL-3.0 — sem nuvem, sem conta, sem anúncios.</string>
     <string name="link_site">Site oficial: yoofree.qd.je</string>
     <string name="link_source">Código-fonte: GitHub/Wennington123/YooFree</string>
@@ -127,11 +127,11 @@
 
     <!-- Battery / Doze -->
     <string name="battery_hint_title">As quedas podem ser economia de bateria</string>
-    <string name="battery_hint_body">Libere o YooFree da otimização de bateria (Configurações → Bateria → YooFree → Não otimizar).</string>
+    <string name="battery_hint_body">Libere o YooFree Leve da otimização de bateria (Configurações → Bateria → YooFree Leve → Não otimizar).</string>
     <string name="battery_hint_action">Abrir</string>
     <string name="battery_hint_failed">Não foi possível abrir as configurações de bateria</string>
     <string name="battery_opt_title">Otimização de bateria</string>
-    <string name="battery_opt_desc">Se o Wi‑Fi dorme em segundo plano, libere o YooFree da otimização para sessões longas.</string>
+    <string name="battery_opt_desc">Se o Wi‑Fi dorme em segundo plano, libere o YooFree Leve da otimização para sessões longas.</string>
     <string name="battery_opt_open">Abrir</string>
 
     <!-- PTZ mode -->
