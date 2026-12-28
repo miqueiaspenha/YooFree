@@ -71,6 +71,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -369,7 +370,11 @@ private fun LandscapeScreen(
                             description = stringResource(R.string.grid_view),
                             onClick = { bump(); onEnterGrid() },
                         )
-                        GlassIconButton(
+                        if (vm.simpleScreen && vm.zoomed) GlassIconButton(
+                            icon = Icons.Rounded.ZoomOutMap,
+                            description = stringResource(R.string.simple_whole_image),
+                            onClick = { bump(); vm.resetView() },
+                        ) else GlassIconButton(
                             icon = Icons.Rounded.ScreenRotation,
                             description = stringResource(R.string.desc_rotate),
                             onClick = { bump(); vm.cycleRotation() },
@@ -675,15 +680,7 @@ internal fun VideoSurface(
             vm.warning,
             Modifier.align(Alignment.TopCenter).padding(top = if (rounded) 12.dp else 72.dp),
         )
-        if (vm.zoom > 1.01f && vm.simpleScreen) {
-            // Deitado vai para o canto: embaixo, no meio, ficam os botoes.
-            WholeImageButton(
-                onClick = { vm.resetView() },
-                modifier = Modifier
-                    .align(if (rounded) Alignment.BottomCenter else Alignment.BottomEnd)
-                    .padding(16.dp),
-            )
-        } else if (vm.zoom > 1.01f) {
+        if (vm.zoom > 1.01f && !vm.simpleScreen) {
             GlassBadge(
                 text = "%.1fx".format(vm.zoom),
                 modifier = Modifier

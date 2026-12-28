@@ -38,6 +38,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     var streaming by mutableStateOf(false)
     var recording by mutableStateOf(false)
     var zoom by mutableStateOf(1.0f)
+    val zoomed: Boolean get() = zoom > 1.01f
     var offsetX by mutableStateOf(0f)
     var offsetY by mutableStateOf(0f)
     var rotation by mutableStateOf(0)

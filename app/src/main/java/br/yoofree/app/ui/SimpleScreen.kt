@@ -57,11 +57,14 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
         VideoSurface(vm, Modifier.fillMaxWidth().weight(1f)) {}
         if (vm.connected) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Com zoom, o mesmo lugar desfaz a pinca: quem ampliou sem
+                // querer nao conhece o toque duplo, e nada cobre o video.
                 BigButton(
-                    icon = Icons.Rounded.ScreenRotation,
-                    label = stringResource(R.string.simple_rotate),
+                    icon = if (vm.zoomed) Icons.Rounded.ZoomOutMap else Icons.Rounded.ScreenRotation,
+                    label = stringResource(if (vm.zoomed) R.string.simple_whole_image else R.string.simple_rotate),
                     modifier = Modifier.weight(1f),
-                    onClick = { vm.cycleRotation() },
+                    highlight = vm.zoomed,
+                    onClick = { if (vm.zoomed) vm.resetView() else vm.cycleRotation() },
                 )
                 // So aparece se a camera manda som (no Leve, algumas nao mandam).
                 if (vm.hasSound) BigButton(
@@ -128,16 +131,6 @@ private fun BigButton(
         Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
-
-/** Desfaz a pinca: quem ampliou sem querer nao conhece o toque duplo. */
-@Composable
-internal fun WholeImageButton(onClick: () -> Unit, modifier: Modifier) = BigButton(
-    icon = Icons.Rounded.ZoomOutMap,
-    label = stringResource(R.string.simple_whole_image),
-    modifier = modifier,
-    highlight = true,
-    onClick = onClick,
-)
 
 /** No meio do video enquanto nao ha imagem: o que houve e o que fazer. */
 @Composable

@@ -104,7 +104,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - Esconder endereço, senha e opções técnicas nas configurações.
 - Mensagens de erro sem termos técnicos, por exemplo "Conecte no Wi-Fi de casa".
 
-**Feito:** `SimpleScreen`, ligada por padrão, com opção em Configurações para voltar à tela completa. Botões: girar imagem, som (só quando a câmera envia) e setas da câmera. Erros classificados em `ConnectProblem`. Na tela simples, o vídeo para 30 s após sair do app e volta ao abrir. Com zoom, aparece "Ver imagem inteira". A câmera fica sempre em Configurações, separada em grupos (Vídeo, Aparência, Movimento da câmera e conexão). Testado por adb: abertura, saída e volta, zoom e câmera inacessível. Falta testar o aviso de Wi-Fi, o de senha e o uso pela usuária final.
+**Feito:** `SimpleScreen`, ligada por padrão, com opção em Configurações para voltar à tela completa. Botões: girar imagem, som (só quando a câmera envia) e setas da câmera. Erros classificados em `ConnectProblem`. Na tela simples, o vídeo para 30 s após sair do app e volta ao abrir. Com zoom, "Ver imagem inteira" entra no lugar de "Girar imagem". A câmera fica sempre em Configurações, separada em grupos (Vídeo, Aparência, Movimento da câmera e conexão). Testado por adb: abertura, saída e volta, zoom e câmera inacessível. Falta testar o aviso de Wi-Fi, o de senha e o uso pela usuária final.
 
 ## Backlog de testes
 
