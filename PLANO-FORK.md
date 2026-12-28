@@ -104,6 +104,23 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - Esconder endereço, senha e opções técnicas nas configurações.
 - Mensagens de erro sem termos técnicos, por exemplo "Conecte no Wi-Fi de casa".
 
+## Backlog de testes
+
+Celular fraco (previsto para 2026-12-29), com software e Leve ligados:
+
+- [ ] Backup das fotos e instalação do APK debug.
+- [ ] Preencher "Dados do aparelho" no início deste plano.
+- [ ] Abrir o app 10 vezes e anotar travamentos e reinícios.
+- [ ] 10 minutos de vídeo: engasgos, borrões e calor.
+- [ ] Girar a tela, sair e voltar, desligar e ligar o Wi-Fi.
+- [ ] Salvar o relatório de diagnóstico.
+
+Qualquer celular:
+
+- [ ] Grade 2x2: ampliar uma câmera, voltar e girar.
+
+O resultado decide a ordem: se borrar, tarefa 5; se for bem, tarefa 6.
+
 ## Teste no celular, a cada versão
 
 1. Fazer backup das fotos antes do primeiro teste.
