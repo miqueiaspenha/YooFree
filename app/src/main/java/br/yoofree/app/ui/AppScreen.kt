@@ -675,7 +675,15 @@ internal fun VideoSurface(
             vm.warning,
             Modifier.align(Alignment.TopCenter).padding(top = if (rounded) 12.dp else 72.dp),
         )
-        if (vm.zoom > 1.01f) {
+        if (vm.zoom > 1.01f && vm.simpleScreen) {
+            // Deitado vai para o canto: embaixo, no meio, ficam os botoes.
+            WholeImageButton(
+                onClick = { vm.resetView() },
+                modifier = Modifier
+                    .align(if (rounded) Alignment.BottomCenter else Alignment.BottomEnd)
+                    .padding(16.dp),
+            )
+        } else if (vm.zoom > 1.01f) {
             GlassBadge(
                 text = "%.1fx".format(vm.zoom),
                 modifier = Modifier
@@ -1303,22 +1311,60 @@ private fun SettingsSheet(
                 )
             }
 
-            if (vm.simpleScreen) {
-                Text(stringResource(R.string.camera_title), color = TextHigh, style = MaterialTheme.typography.titleMedium)
-                CameraFields(vm)
-                if (vm.scanning || !vm.connected) {
-                    Text(vm.status, color = TextLow, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.camera_title), color = TextHigh, style = MaterialTheme.typography.titleMedium)
+            CameraFields(vm)
+            if (vm.scanning || !vm.connected) {
+                Text(vm.status, color = TextLow, style = MaterialTheme.typography.bodySmall)
+            }
+            Button(
+                onClick = { vm.connectWithNewAddress(); onDismiss() },
+                enabled = NetAddress.parse(vm.host) != null,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(stringResource(R.string.camera_save), style = MaterialTheme.typography.titleMedium) }
+            HorizontalDivider(color = Hairline)
+
+            Text(stringResource(R.string.group_video), color = TextHigh, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.quality_title), color = TextLow, style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(true to R.string.quality_light, false to R.string.quality_hd).forEach { (light, label) ->
+                    FilterChip(
+                        selected = vm.lightStream == light,
+                        onClick = { onLightStream(light) },
+                        label = { Text(stringResource(label)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Accent,
+                            selectedLabelColor = OnAccent,
+                            labelColor = TextHigh,
+                        ),
+                    )
                 }
-                Button(
-                    onClick = { vm.connectWithNewAddress(); onDismiss() },
-                    enabled = NetAddress.parse(vm.host) != null,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text(stringResource(R.string.camera_save), style = MaterialTheme.typography.titleMedium) }
-                HorizontalDivider(color = Hairline)
+            }
+            Text(
+                stringResource(R.string.quality_desc),
+                color = TextLow,
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.software_decoder_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.software_decoder_desc),
+                        color = TextLow,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.softwareDecoder, onCheckedChange = onSoftwareDecoder)
             }
 
+            HorizontalDivider(color = Hairline)
+
+            Text(stringResource(R.string.group_look), color = TextHigh, style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1365,42 +1411,9 @@ private fun SettingsSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.software_decoder_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        stringResource(R.string.software_decoder_desc),
-                        color = TextLow,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Switch(checked = vm.softwareDecoder, onCheckedChange = onSoftwareDecoder)
-            }
+            HorizontalDivider(color = Hairline)
 
-            Text(stringResource(R.string.quality_title), color = TextLow, style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(true to R.string.quality_light, false to R.string.quality_hd).forEach { (light, label) ->
-                    FilterChip(
-                        selected = vm.lightStream == light,
-                        onClick = { onLightStream(light) },
-                        label = { Text(stringResource(label)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Accent,
-                            selectedLabelColor = OnAccent,
-                            labelColor = TextHigh,
-                        ),
-                    )
-                }
-            }
-            Text(
-                stringResource(R.string.quality_desc),
-                color = TextLow,
-                style = MaterialTheme.typography.bodySmall,
-            )
-
+            Text(stringResource(R.string.group_move), color = TextHigh, style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

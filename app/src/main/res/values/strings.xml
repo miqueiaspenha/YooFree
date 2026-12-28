@@ -155,6 +155,10 @@
     <string name="problem_wifi">Connect to your home Wi-Fi to see the camera.</string>
     <string name="problem_camera_off">Could not find the camera. Check that it is plugged in and that this phone is on your home Wi-Fi.</string>
     <string name="problem_camera">The camera answered, but the video did not open. Unplug it, wait a moment and plug it back in.</string>
+    <string name="simple_whole_image">Show whole image</string>
+    <string name="group_video">Video</string>
+    <string name="group_look">Appearance</string>
+    <string name="group_move">Camera movement and connection</string>
     <string name="quality_title">Image quality</string>
     <string name="quality_light">Light</string>
     <string name="quality_hd">HD</string>

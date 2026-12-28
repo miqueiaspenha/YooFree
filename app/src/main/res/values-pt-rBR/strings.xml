@@ -155,6 +155,10 @@
     <string name="problem_wifi">Conecte no Wi-Fi de casa para ver a câmera.</string>
     <string name="problem_camera_off">Não encontrei a câmera. Veja se ela está na tomada e se este celular está no Wi-Fi de casa.</string>
     <string name="problem_camera">A câmera respondeu, mas o vídeo não abriu. Tire-a da tomada, espere um pouco e ligue de novo.</string>
+    <string name="simple_whole_image">Ver imagem inteira</string>
+    <string name="group_video">Vídeo</string>
+    <string name="group_look">Aparência</string>
+    <string name="group_move">Movimento da câmera e conexão</string>
     <string name="quality_title">Qualidade da imagem</string>
     <string name="quality_light">Leve</string>
     <string name="quality_hd">HD</string>

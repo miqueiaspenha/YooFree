@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -127,6 +128,16 @@ private fun BigButton(
         Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
+
+/** Desfaz a pinca: quem ampliou sem querer nao conhece o toque duplo. */
+@Composable
+internal fun WholeImageButton(onClick: () -> Unit, modifier: Modifier) = BigButton(
+    icon = Icons.Rounded.ZoomOutMap,
+    label = stringResource(R.string.simple_whole_image),
+    modifier = modifier,
+    highlight = true,
+    onClick = onClick,
+)
 
 /** No meio do video enquanto nao ha imagem: o que houve e o que fazer. */
 @Composable
