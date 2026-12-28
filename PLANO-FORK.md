@@ -12,7 +12,7 @@ Status: `[ ]` a fazer, `[~]` feito, falta testar no celular, `[x]` validado no c
 - O que parece estranho:
 - Linha do relatório de diagnóstico que começa com `codec` (mostra qual decodificador foi usado):
 
-**Validação em 2026-12-28:** itens `[x]` confirmados pelo usuário em um celular modelo 2412DPC0AG, na tela única. Nele, o decodificador foi `c2.android.hevc.decoder` e o Leve veio em 640x360. Falta testar o celular fraco, a grade e a troca para HD.
+**Validação em 2026-12-28:** itens `[x]` confirmados pelo usuário em um celular modelo 2412DPC0AG, na tela única. Nele, o decodificador foi `c2.android.hevc.decoder` e o Leve veio em 640x360. A troca para HD também funcionou (1920x1080). Falta testar o celular fraco e a grade.
 
 ## [x] 0. Compilar sem mudar nada
 
@@ -77,11 +77,11 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** `SurfaceKeeper` guarda a área de vídeo no ViewModel e a entrega à tela nova, na tela única e na grade. Testado com 8 giros por adb na tela única, com decodificador por software. Falta testar a grade.
 
-## [~] Extra. Som distorcido em HD
+## [x] Extra. Som distorcido em HD
 
 **Por quê:** o `AudioTrack` nascia no primeiro pacote, a 8 kHz, antes de o app descobrir que a câmera envia a 16 kHz. O som tocava na metade da velocidade.
 
-**Feito:** `AudioRateEstimator` mede a taxa por cerca de 1 s antes de criar o tocador. No celular, tocou a 16 kHz. Falta o usuário confirmar de ouvido.
+**Feito:** `AudioRateEstimator` mede a taxa por cerca de 1 s antes de criar o tocador. No celular, tocou a 16 kHz. Confirmado pelo usuário.
 
 **Limite da câmera testada:** `onvif2` (Leve) não envia som. Decisão do usuário: manter o Leve sem som por enquanto.
 
