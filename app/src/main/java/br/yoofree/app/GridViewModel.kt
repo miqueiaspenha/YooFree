@@ -26,6 +26,8 @@ class GridCell(val index: Int, val host: String) {
     var streaming by mutableStateOf(false)
     /** Aviso fixo sobre o video ("" = nenhum). */
     var warning by mutableStateOf("")
+    /** Tamanho real do video; 0 = ainda desconhecido. */
+    var videoSize by mutableStateOf(0 to 0)
     internal var session: CameraSession? = null
 }
 
@@ -134,6 +136,7 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
             softwareDecoder = StreamPrefs.softwareDecoder(prefs),
         ) { msg -> main.post { if (cells.getOrNull(index) === cell) cell.status = msg } }
         s.onWarning = { msg -> main.post { if (cells.getOrNull(index) === cell) cell.warning = msg } }
+        s.onVideoSize = { w, h -> main.post { if (cells.getOrNull(index) === cell) cell.videoSize = w to h } }
         s.onFirstFrame = { main.post { if (cells.getOrNull(index) === cell) cell.streaming = true } }
         s.onLost = { main.post { if (cells.getOrNull(index) === cell) cell.streaming = false } }
         s.onEnded = { main.post {

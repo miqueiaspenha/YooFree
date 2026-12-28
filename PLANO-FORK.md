@@ -57,7 +57,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** escolha em Configurações, com padrão Leve. O log mostra `resolucao LxA`. Há aviso sobre o vídeo se a câmera entregar outro caminho ou imagem de 720p ou mais no modo Leve.
 
-## [ ] 4. Proporção correta da imagem
+## [~] 4. Proporção correta da imagem
 
 **Por quê:** a `TextureView` ocupa toda a área com `fillMaxSize()` e estica o vídeo.
 
@@ -66,6 +66,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - Ajustar rotação de 90/270 graus, pinça, arrasto e toque duplo, que hoje usam `viewW` e `viewH`.
 
 **Aceite:** um objeto redondo aparece redondo em pé, deitado e girado. O zoom não mostra áreas erradas.
+
+**Feito:** a conta está em `VideoFit`, aplicada como escala na `TextureView`, sem recriar a surface.
 
 ## [ ] 5. Borrões por descarte de quadros
 

@@ -61,6 +61,8 @@ class CameraSession(
     @Volatile private var firstFrameSent = false
     /** Aviso que precisa ficar visivel sobre o video ("" = nenhum). */
     var onWarning: ((String) -> Unit)? = null
+    /** Tamanho real do video, para a tela manter a proporcao. */
+    var onVideoSize: ((width: Int, height: Int) -> Unit)? = null
 
     init {
         decoder.onSoftwareFailed = { missing ->
@@ -71,6 +73,7 @@ class CameraSession(
             )
         }
         decoder.onVideoSize = { w, h ->
+            onVideoSize?.invoke(w, h)
             if (fallbackPath != null && StreamPath.isHeavy(w, h)) {
                 onWarning?.invoke(res.getString(R.string.warn_light_heavy, w, h))
             }

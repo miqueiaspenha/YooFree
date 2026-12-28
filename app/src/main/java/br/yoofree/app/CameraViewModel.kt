@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import br.yoofree.app.diag.YooLog
+import br.yoofree.app.media.VideoFit
 import br.yoofree.app.net.LanScanner
 import br.yoofree.app.net.NetAddress
 import br.yoofree.app.net.StreamPath
@@ -80,7 +81,18 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     // Tamanho do quadro do video na tela (nao e estado de UI: so geometria).
     var viewW = 0f
+        private set
     var viewH = 0f
+        private set
+    /** Tamanho real do video (largura x altura); 0 = ainda desconhecido. */
+    var videoSize by mutableStateOf(0 to 0)
+        private set
+
+    fun setViewSize(w: Float, h: Float) {
+        viewW = w
+        viewH = h
+        clampOffset()
+    }
 
     private var scanner: LanScanner? = null
     private val main = Handler(Looper.getMainLooper())
@@ -161,6 +173,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 main.post { if (gen == sessionGen) status = msg }
             }
             s.onWarning = { msg -> main.post { if (gen == sessionGen) warning = msg } }
+            s.onVideoSize = { w, h ->
+                main.post {
+                    if (gen == sessionGen) {
+                        videoSize = w to h
+                        clampOffset()
+                    }
+                }
+            }
             s.onFirstFrame = { main.post { if (gen == sessionGen) streaming = true } }
             s.onLost = {
                 main.post {
@@ -336,13 +356,18 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val nx = offsetX * f + dx * (1f - f) + panX
         val ny = offsetY * f + dy * (1f - f) + panY
         zoom = newZoom
-        val swapped = rotation == 90 || rotation == 270
-        val contentW = if (swapped) newZoom * h else newZoom * w
-        val contentH = if (swapped) newZoom * w else newZoom * h
-        val maxX = ((contentW - w) / 2f).coerceAtLeast(0f)
-        val maxY = ((contentH - h) / 2f).coerceAtLeast(0f)
-        offsetX = nx.coerceIn(-maxX, maxX)
-        offsetY = ny.coerceIn(-maxY, maxY)
+        offsetX = nx
+        offsetY = ny
+        clampOffset()
+    }
+
+    /** Prende o arrasto a borda da imagem (nao da area preta em volta). */
+    private fun clampOffset() {
+        val (w, h) = VideoFit.shown(viewW, viewH, videoSize.first, videoSize.second, rotation)
+        val maxX = ((zoom * w - viewW) / 2f).coerceAtLeast(0f)
+        val maxY = ((zoom * h - viewH) / 2f).coerceAtLeast(0f)
+        offsetX = offsetX.coerceIn(-maxX, maxX)
+        offsetY = offsetY.coerceIn(-maxY, maxY)
     }
 
     /** Toque duplo: alterna entre 1x e 2x ancorado no ponto tocado. */

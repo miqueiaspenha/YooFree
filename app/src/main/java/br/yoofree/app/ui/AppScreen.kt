@@ -133,6 +133,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import br.yoofree.app.CameraViewModel
 import br.yoofree.app.GridViewModel
 import br.yoofree.app.R
+import br.yoofree.app.media.VideoFit
 import br.yoofree.app.net.NetAddress
 import br.yoofree.app.net.UpdateScheduler
 import kotlinx.coroutines.delay
@@ -605,7 +606,7 @@ private fun VideoSurface(
             .background(Color.Black)
             .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
             .clipToBounds()
-            .onSizeChanged { vm.viewW = it.width.toFloat(); vm.viewH = it.height.toFloat() }
+            .onSizeChanged { vm.setViewSize(it.width.toFloat(), it.height.toFloat()) }
             .pointerInput(vm) {
                 detectTransformGestures { centroid, pan, zoomChange, _ ->
                     vm.applyGesture(zoomChange, pan.x, pan.y, centroid.x, centroid.y)
@@ -623,8 +624,11 @@ private fun VideoSurface(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = vm.zoom
-                    scaleY = vm.zoom
+                    val (fitX, fitY) = VideoFit.scale(
+                        size.width, size.height, vm.videoSize.first, vm.videoSize.second, vm.rotation,
+                    )
+                    scaleX = vm.zoom * fitX
+                    scaleY = vm.zoom * fitY
                     translationX = vm.offsetX
                     translationY = vm.offsetY
                     rotationZ = vm.rotation.toFloat()

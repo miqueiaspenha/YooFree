@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +68,7 @@ import androidx.compose.ui.window.Dialog
 import br.yoofree.app.CameraViewModel
 import br.yoofree.app.GridViewModel
 import br.yoofree.app.R
+import br.yoofree.app.media.VideoFit
 import kotlinx.coroutines.delay
 
 /**
@@ -222,7 +224,13 @@ private fun GridCellSurface(
     val shape = if (rounded) RoundedCornerShape(28.dp) else RectangleShape
     Box(modifier = modifier.clip(shape).background(Color.Black)) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val (fitX, fitY) = VideoFit.scale(
+                    size.width, size.height, cell.videoSize.first, cell.videoSize.second, rotation = 0,
+                )
+                scaleX = fitX
+                scaleY = fitY
+            },
             factory = { ctx ->
                 TextureView(ctx).apply {
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
