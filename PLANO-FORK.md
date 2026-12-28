@@ -1,0 +1,91 @@
+# Plano do fork
+
+Baseado na leitura do commit `f470324` (versão 1.2.0). As causas abaixo vêm do código e ainda não foram confirmadas no celular.
+
+Status: `[ ]` a fazer, `[~]` feito, falta testar no celular, `[x]` validado no celular.
+
+## Dados do aparelho (preencher)
+
+- Marca e modelo:
+- Versão do Android:
+- Reiniciou usando o YooFree? 
+- O que parece estranho:
+- Linha do relatório de diagnóstico que começa com `codec` (mostra qual decodificador foi usado):
+
+## [x] 0. Compilar sem mudar nada
+
+Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
+
+**Feito em 2026-12-28** (não depende do celular): 36 testes passando e APK gerado com JDK 21 e Android SDK 34.
+
+## [ ] 1. Identidade própria
+
+**Por quê:** instalar ao lado do original e não receber por cima o APK dele.
+
+- `app/build.gradle.kts`: mudar só o `applicationId`. Manter o `namespace`.
+- `AndroidManifest.xml`: o nome "YooFree" está fixo em `android:label`. Escolher outro nome.
+- `UpdateChecker.kt` baixa o APK do projeto original. Desativar o aviso e o botão, ou apontar para o fork.
+
+**Aceite:** os dois apps instalados juntos, sem oferta de atualização do original.
+
+## [ ] 2. Opção "Decodificar por software"
+
+**Por quê:** é o teste direto da suspeita sobre os reinícios. Hoje o software só entra depois de falhas. Além disso, `drainOutputs` zera `decoderAttempt` no primeiro quadro, então a próxima reconfiguração volta ao hardware.
+
+- Preferência salva, com padrão **ligado** neste fork, lida antes da conexão automática.
+- Levar a opção até o `VideoDecoder`, na tela única e na grade.
+- Manter as variantes de CSD: elas estão ligadas ao número da tentativa, então separar "qual CSD" de "qual decodificador".
+- Se o aparelho não tiver decodificador por software, avisar na tela. Não cair para o hardware em silêncio.
+
+**Aceite:** o log mostra `c2.android.*` ou `OMX.google.*` desde a primeira conexão e também após girar a tela e reconectar.
+
+**Atenção:** software em 1080p pode engasgar em celular fraco. Testar junto com a tarefa 3.
+
+## [ ] 3. Botão HD / Leve
+
+**Por quê:** o app usa sempre `onvif1` (principal). Em outras câmeras Yoosee, `onvif2` é a transmissão secundária.
+
+- Preferência salva, com padrão **Leve** neste fork. Trocar refaz a conexão.
+- Um caminho digitado no endereço continua tendo prioridade. Não mexer nas portas 10554 e 10555.
+- `RtspClient` tenta outros caminhos quando o pedido falha, e a lista inclui `onvif1`. Se `onvif2` não existir, avisar em vez de mostrar "Leve" com vídeo HD.
+
+**Aceite:** a resolução que aparece no log muda entre HD e Leve.
+
+## [ ] 4. Proporção correta da imagem
+
+**Por quê:** a `TextureView` ocupa toda a área com `fillMaxSize()` e estica o vídeo.
+
+- Obter o tamanho real em `INFO_OUTPUT_FORMAT_CHANGED`, considerando o recorte (`crop-*`), e publicar para a tela.
+- Encaixar o vídeo sem deformar, com barras pretas, em `VideoSurface` e `GridCellSurface`.
+- Ajustar rotação de 90/270 graus, pinça, arrasto e toque duplo, que hoje usam `viewW` e `viewH`.
+
+**Aceite:** um objeto redondo aparece redondo em pé, deitado e girado. O zoom não mostra áreas erradas.
+
+## [ ] 5. Borrões por descarte de quadros
+
+**Por quê:** em `VideoDecoder.feed`, com a fila cheia (`MAX_QUEUE`), o quadro novo é descartado e os seguintes continuam entrando. Eles dependem do que foi perdido, e a imagem fica corrompida.
+
+- Ao estourar, limpar a fila e esperar o próximo quadro-chave.
+- Rever `KEYFRAME_TIMEOUT_MS`: após 5 s, o código aceita quadros sem referência e o borrão volta.
+- Custo: a imagem congela até o quadro-chave. Medir o intervalo da câmera antes de decidir.
+- Extrair a regra da fila para uma classe pura e testá-la.
+
+**Aceite:** sob carga a imagem pode pausar, mas não borra.
+
+## [ ] 6. Tela simples
+
+**Por quê:** a usuária final é leiga.
+
+- Abrir direto no vídeo, com botões grandes para girar e ligar o som.
+- Esconder endereço, senha e opções técnicas nas configurações.
+- Mensagens de erro sem termos técnicos, por exemplo "Conecte no Wi-Fi de casa".
+
+## Teste no celular, a cada versão
+
+1. Fazer backup das fotos antes do primeiro teste.
+2. Abrir o app 10 vezes seguidas e anotar travamentos e reinícios.
+3. Deixar o vídeo aberto por 10 minutos e observar engasgos e calor.
+4. Girar a tela, sair e voltar, desligar e ligar o Wi-Fi.
+5. Guardar o relatório de diagnóstico. Remover IP e senha antes de publicar.
+
+Se o celular reiniciar **mesmo com software + Leve**, a suspeita passa para o aparelho. Pare os testes e leve à assistência.
