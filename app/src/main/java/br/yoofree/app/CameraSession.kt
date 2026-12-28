@@ -29,6 +29,7 @@ class CameraSession(
     path: String = "onvif1",
     private val ptzMode: String = "auto",
     private val enablePtz: Boolean = true,
+    softwareDecoder: Boolean = true,
     private val onState: (String) -> Unit
 ) : RtspClient.Listener {
 
@@ -38,7 +39,7 @@ class CameraSession(
         host, port, path = path, password = password,
         username = username, listener = this
     )
-    private val decoder = VideoDecoder { onState(res.getString(R.string.status_error, it)) }
+    private val decoder = VideoDecoder(softwareDecoder) { onState(res.getString(R.string.status_error, it)) }
     private val audio = AudioPlayer()
     private val onvif = OnvifPtz(host, username, password)
     @Volatile private var useOnvif = false
@@ -55,8 +56,17 @@ class CameraSession(
     /** Avisa a UI no primeiro frame realmente decodificado (badge AO VIVO). */
     var onFirstFrame: (() -> Unit)? = null
     @Volatile private var firstFrameSent = false
+    /** Aviso que precisa ficar visivel sobre o video ("" = nenhum). */
+    var onWarning: ((String) -> Unit)? = null
 
     init {
+        decoder.onSoftwareFailed = { missing ->
+            onWarning?.invoke(
+                res.getString(
+                    if (missing) R.string.warn_software_missing else R.string.warn_software_failed
+                )
+            )
+        }
         decoder.onFirstFrame = {
             client.markFrameDecoded()
             if (!firstFrameSent) {
@@ -211,6 +221,7 @@ class CameraSession(
 
     override fun onConnected() {
         firstFrameSent = false
+        onWarning?.invoke("")
         decoder.restartStream()
         // Reconexao no meio de uma gravacao: o MP4 continua, mas so volta a
         // escrever no proximo keyframe (sem samples pre-IDR quebrados).

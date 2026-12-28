@@ -1,0 +1,16 @@
+package br.yoofree.app
+
+import android.content.SharedPreferences
+
+/**
+ * Opcoes de video do fork. Lidas direto das preferencias ao criar cada sessao:
+ * o app conecta sozinho ao abrir, antes de qualquer toque do usuario.
+ */
+internal object StreamPrefs {
+    private const val KEY_SOFTWARE = "softwareDecoder"
+
+    fun softwareDecoder(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_SOFTWARE, true)
+
+    fun setSoftwareDecoder(prefs: SharedPreferences, on: Boolean) =
+        prefs.edit().putBoolean(KEY_SOFTWARE, on).apply()
+}

@@ -287,6 +287,11 @@ private fun GridCellSurface(
             }
         }
 
+        StreamWarning(
+            cell.warning,
+            Modifier.align(Alignment.TopCenter).padding(top = if (label) 20.dp else 72.dp),
+        )
+
         if (!cell.connected && cell.host.isNotBlank() && cell.status.isBlank()) {
             Text(
                 text = stringResource(R.string.status_connecting, cell.host),

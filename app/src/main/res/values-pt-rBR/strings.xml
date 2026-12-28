@@ -134,6 +134,12 @@
     <string name="battery_opt_desc">Se o Wi‑Fi dorme em segundo plano, libere o YooFree Leve da otimização para sessões longas.</string>
     <string name="battery_opt_open">Abrir</string>
 
+    <!-- Opções de vídeo (fork) -->
+    <string name="software_decoder_title">Decodificar por software</string>
+    <string name="software_decoder_desc">Evita o chip de vídeo do celular, que pode travar ou reiniciar alguns aparelhos. Gasta mais bateria. Trocar refaz a conexão.</string>
+    <string name="warn_software_missing">Este celular não tem decodificador de vídeo por software. Para tentar o chip de vídeo, desligue \"Decodificar por software\" nas configurações.</string>
+    <string name="warn_software_failed">Este celular não conseguiu decodificar o vídeo por software. O som continua.</string>
+
     <!-- PTZ mode -->
     <string name="ptz_mode_title">Protocolo PTZ</string>
     <string name="ptz_mode_auto">Automático</string>

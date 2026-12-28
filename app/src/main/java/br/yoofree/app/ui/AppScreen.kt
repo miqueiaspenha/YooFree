@@ -220,6 +220,7 @@ fun YooFreeApp(onThemeMode: (ThemeMode) -> Unit = {}) {
             prefs = prefs,
             onThemeMode = onThemeMode,
             vm = vm,
+            onSoftwareDecoder = { vm.changeSoftwareDecoder(it); gridVm.reconnect() },
             onDismiss = { showSettings = false },
         )
     }
@@ -659,6 +660,11 @@ private fun VideoSurface(
                     .padding(12.dp)
             )
         }
+        // Na horizontal desce para nao ficar atras dos botoes do topo.
+        StreamWarning(
+            vm.warning,
+            Modifier.align(Alignment.TopCenter).padding(top = if (rounded) 12.dp else 72.dp),
+        )
         if (vm.zoom > 1.01f) {
             GlassBadge(
                 text = "%.1fx".format(vm.zoom),
@@ -714,6 +720,23 @@ private fun LiveBadge(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
         )
     }
+}
+
+/** Aviso que o usuario precisa ler inteiro (o StatusPill corta em uma linha). */
+@Composable
+internal fun StreamWarning(text: String, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    Text(
+        text = text,
+        color = Color.White,
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.7f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -1155,6 +1178,7 @@ private fun SettingsSheet(
     vm: CameraViewModel,
     prefs: android.content.SharedPreferences,
     onThemeMode: (ThemeMode) -> Unit,
+    onSoftwareDecoder: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1274,6 +1298,21 @@ private fun SettingsSheet(
                         ),
                     )
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.software_decoder_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.software_decoder_desc),
+                        color = TextLow,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.softwareDecoder, onCheckedChange = onSoftwareDecoder)
             }
 
             Row(

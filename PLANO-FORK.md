@@ -30,7 +30,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** `br.yoofree.leve`, nome "YooFree Leve", atualização desligada por `UpdateChecker.ENABLED`. O botão "Enviar relatório de falha" ainda abre uma issue no projeto original.
 
-## [ ] 2. Opção "Decodificar por software"
+## [~] 2. Opção "Decodificar por software"
 
 **Por quê:** é o teste direto da suspeita sobre os reinícios. Hoje o software só entra depois de falhas. Além disso, `drainOutputs` zera `decoderAttempt` no primeiro quadro, então a próxima reconfiguração volta ao hardware.
 
@@ -40,6 +40,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - Se o aparelho não tiver decodificador por software, avisar na tela. Não cair para o hardware em silêncio.
 
 **Aceite:** o log mostra `c2.android.*` ou `OMX.google.*` desde a primeira conexão e também após girar a tela e reconectar.
+
+**Feito:** opção em Configurações, ligada por padrão. Com ela ligada, o hardware nunca é usado, nem depois de falhas. A ordem das tentativas está em `DecoderStrategy`.
 
 **Atenção:** software em 1080p pode engasgar em celular fraco. Testar junto com a tarefa 3.
 

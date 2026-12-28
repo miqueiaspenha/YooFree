@@ -23,6 +23,8 @@ class GridCell(val index: Int, val host: String) {
     var connected by mutableStateOf(false)
     /** Ha video de verdade na celula (primeiro frame decodificado). */
     var streaming by mutableStateOf(false)
+    /** Aviso fixo sobre o video ("" = nenhum). */
+    var warning by mutableStateOf("")
     internal var session: CameraSession? = null
 }
 
@@ -128,7 +130,9 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
             getApplication(), addr.host, addr.port, pass,
             username = addr.username, path = path,
             ptzMode = "auto", enablePtz = false,
+            softwareDecoder = StreamPrefs.softwareDecoder(prefs),
         ) { msg -> main.post { if (cells.getOrNull(index) === cell) cell.status = msg } }
+        s.onWarning = { msg -> main.post { if (cells.getOrNull(index) === cell) cell.warning = msg } }
         s.onFirstFrame = { main.post { if (cells.getOrNull(index) === cell) cell.streaming = true } }
         s.onLost = { main.post { if (cells.getOrNull(index) === cell) cell.streaming = false } }
         s.onEnded = { main.post {
@@ -182,18 +186,27 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
         }
         prefs.edit().putString("cameras", arr.toString()).apply()
         cameras = cleaned
+        focused = -1
+        restartCells()
+        YooLog.add("INFO", "GRID", "lista salva: ${cleaned.size} camera(s)")
+    }
+
+    /** Opcao de video mudou: refaz as conexoes ativas com ela. */
+    fun reconnect() {
+        if (anyConnected) restartCells()
+    }
+
+    private fun restartCells() {
         disconnectAll()
         rebuildCells()
-        focused = -1
         // As surfaces existentes continuam validas (TextureViews nao mudaram):
         // religa escalonado, sem esperar um novo onSurfaceTextureAvailable.
         surfaces.forEachIndexed { i, s ->
             if (s != null) {
                 val g = gen
-                main.postDelayed({ if (g == gen) tryConnectCell(i) }, CONNECT_STAGGER_MS * i)
+                main.postDelayed({ if (g == gen) tryConnectCell(i) }, RESTART_DELAY_MS + CONNECT_STAGGER_MS * i)
             }
         }
-        YooLog.add("INFO", "GRID", "lista salva: ${cleaned.size} camera(s)")
     }
 
     override fun onCleared() {
@@ -204,5 +217,7 @@ class GridViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** Intervalo entre conexoes das celulas (pico de RAM do MediaCodec). */
         const val CONNECT_STAGGER_MS = 2_000L
+        /** Tempo para a sessao antiga soltar a surface e a camera. */
+        const val RESTART_DELAY_MS = 1_000L
     }
 }

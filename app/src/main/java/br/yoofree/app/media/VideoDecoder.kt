@@ -26,8 +26,17 @@ import java.util.ArrayDeque
  * usa e libera o codec e sempre ela.
  */
 class VideoDecoder(
+    softwareOnly: Boolean = false,
     private val onError: (String) -> Unit
 ) {
+    private val strategy = DecoderStrategy(softwareOnly)
+
+    /**
+     * So com softwareOnly: o video nao vai abrir. missing = o aparelho nao tem
+     * decodificador por software; senao, ele existe mas falhou.
+     */
+    var onSoftwareFailed: ((missing: Boolean) -> Unit)? = null
+
     /** Dispara no primeiro quadro REALMENTE decodificado (nao no 1o pacote). */
     var onFirstFrame: (() -> Unit)? = null
 
@@ -117,7 +126,11 @@ class VideoDecoder(
             waitingSince = System.currentTimeMillis()
             // Sessao nova: da outra chance ao video mesmo depois de desistir
             // (o stream pode ter mudado de perfil/resolucao).
-            if (fatalDecoderError) resetDecoderStrategy()
+            if (fatalDecoderError) {
+                resetDecoderStrategy()
+                reconfigure = true
+                lock.notifyAll()
+            }
         }
     }
 
@@ -341,8 +354,7 @@ class VideoDecoder(
         // reempacotar o CSD no mesmo decoder nao muda nada (perfil 10-bit que
         // o hardware nao decodifica). Pula direto pro software: antes eram
         // 2-3 watchdogs de 8s ate chegar nele (13s ate o 1o quadro, issue #29).
-        decoderAttempt = if (where == "no-output") LAST_ATTEMPT
-        else minOf(decoderAttempt + 1, LAST_ATTEMPT)
+        decoderAttempt = strategy.next(decoderAttempt, noOutput = where == "no-output")
         synchronized(lock) {
             waitingKeyframe = true
             waitingSince = System.currentTimeMillis()
@@ -369,9 +381,10 @@ class VideoDecoder(
         // Variantes de CSD: o MediaCodec da MediaTek (c2.mtk.hevc.decoder) e
         // outros fabricantes divergem no empacotamento. A 1a tentativa e a que
         // sempre funcionou; as seguintes cobrem os firmwares problematicos.
-        val separateCsd = attempt == 1 || attempt == 2 || attempt == 3
-        val noStartCode = attempt == 2
-        val useSoftware = attempt >= 3
+        val plan = strategy.plan(attempt)
+        val separateCsd = plan.csd != CsdLayout.JOINED
+        val noStartCode = plan.csd == CsdLayout.SEPARATE_NO_START_CODE
+        val useSoftware = plan.software
         var c: MediaCodec? = null
         try {
             val mime = if (isAvc) MediaFormat.MIMETYPE_VIDEO_AVC else MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -405,13 +418,18 @@ class VideoDecoder(
                     " (tentativa $attempt${if (useSoftware) ", software" else ""})"
             )
             Log.i(TAG, "decoder ${if (isAvc) "AVC" else "HEVC"} configurado: ${c.name} tentativa $attempt")
+        } catch (e: SoftwareDecoderMissing) {
+            YooLog.add("ERROR", "DEC", "sem decoder de software para ${e.message}; hardware NAO sera usado")
+            Log.e(TAG, "sem decoder de software para ${e.message}")
+            stopVideo()
+            onSoftwareFailed?.invoke(true)
         } catch (t: Throwable) {
             runCatching { c?.release() }
             codec = null
             Log.e(TAG, "falha ao configurar (tentativa $attempt)", t)
             YooLog.add("ERROR", "DEC", "falha ao configurar codec: ${t.message}")
             // Tenta a proxima variante em vez de ficar sem video para sempre.
-            decoderAttempt = minOf(decoderAttempt + 1, LAST_ATTEMPT)
+            decoderAttempt = strategy.next(decoderAttempt, noOutput = false)
             consecutiveFailures++
             if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                 giveUpOnVideo()
@@ -433,31 +451,50 @@ class VideoDecoder(
             } else {
                 listOf("c2.android.avc.decoder", "OMX.google.h264.decoder")
             }
+            var busy: Throwable? = null
             for (name in names) {
-                val c = runCatching { MediaCodec.createByCodecName(name) }.getOrNull()
-                if (c != null) return c
+                try {
+                    return MediaCodec.createByCodecName(name)
+                } catch (e: IllegalArgumentException) {
+                    // Nome inexistente neste aparelho: tenta o proximo.
+                } catch (e: Exception) {
+                    busy = e // existe, mas nao abriu agora (falta de recurso)
+                }
             }
+            // Opcao do usuario: nunca cair para o hardware em silencio.
+            if (strategy.softwareOnly) throw busy ?: SoftwareDecoderMissing(mime)
             YooLog.add("WARN", "DEC", "decoder de software nao disponivel; mantendo hardware")
         }
         return MediaCodec.createDecoderByType(mime)
     }
+
+    private class SoftwareDecoderMissing(mime: String) : RuntimeException(mime)
 
     private fun nalBytes(nal: ByteArray, startCode: Boolean): ByteArray =
         if (startCode) withStartCode(nal) else nal
 
     /** Sem recuperacao: avisa a tela e para de tentar (audio continua). */
     private fun giveUpOnVideo() {
-        fatalDecoderError = true
         val codecName = if (avc) "H.264" else "H.265 (HEVC)"
         YooLog.add(
             "ERROR", "DEC",
             "decodificador desistiu apos $consecutiveFailures falhas em $codecName"
         )
+        stopVideo()
+        if (strategy.softwareOnly) {
+            onSoftwareFailed?.invoke(false)
+            return
+        }
         onError(
             "este aparelho nao conseguiu decodificar o video em $codecName " +
                 "(tentamos hardware e software). O audio continua."
         )
+    }
+
+    /** Para de decodificar ate a proxima sessao ou surface. */
+    private fun stopVideo() {
         synchronized(lock) {
+            fatalDecoderError = true
             queue.clear()
             reconfigure = false
         }
@@ -516,8 +553,6 @@ class VideoDecoder(
         const val HEIGHT = 1080
         const val MAX_QUEUE = 60
         const val KEYFRAME_TIMEOUT_MS = 5_000L
-        /** 0 = padrao, 1-2 = variantes de CSD, 3 = decoder de software. */
-        const val LAST_ATTEMPT = 3
         const val MAX_CONSECUTIVE_FAILURES = 5
         const val NO_OUTPUT_TIMEOUT_MS = 8_000L
     }

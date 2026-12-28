@@ -134,6 +134,12 @@
     <string name="battery_opt_desc">If the Wi-Fi sleeps in the background, allow YooFree Leve to run without optimization for long sessions.</string>
     <string name="battery_opt_open">Open</string>
 
+    <!-- Video options (fork) -->
+    <string name="software_decoder_title">Decode in software</string>
+    <string name="software_decoder_desc">Avoids the phone\'s video chip, which can freeze or restart some devices. Uses more battery. Changing it reconnects the camera.</string>
+    <string name="warn_software_missing">This phone has no software video decoder. To try the video chip, turn off \"Decode in software\" in Settings.</string>
+    <string name="warn_software_failed">This phone could not decode the video in software. The sound continues.</string>
+
     <!-- PTZ mode -->
     <string name="ptz_mode_title">PTZ protocol</string>
     <string name="ptz_mode_auto">Auto</string>

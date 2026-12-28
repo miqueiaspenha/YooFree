@@ -41,6 +41,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     /** Mute persistido (issue #64): sobrevive ao processo ser morto. */
     var audioOn by mutableStateOf(prefs.getBoolean("audioOn", true))
 
+    /** Decodificar por software: ja lido aqui, antes da auto-conexao. */
+    var softwareDecoder by mutableStateOf(StreamPrefs.softwareDecoder(prefs))
+        private set
+    /** Aviso fixo sobre o video ("" = nenhum). */
+    var warning by mutableStateOf("")
+
     init {
         // Restauracao do ultimo endereco salvo: em TV box o app morre no
         // reboot e precisa voltar conectado sem ninguem digitar nada.
@@ -76,6 +82,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private val main = Handler(Looper.getMainLooper())
 
     private var session: CameraSession? = null
+    /**
+     * Numero da sessao atual. Callbacks de uma sessao antiga chegam depois da
+     * troca e, sem isto, derrubariam a sessao nova.
+     */
+    private var sessionGen = 0
+    private val reconnectTask = Runnable { if (!connected) toggleConnection() }
     private var currentSurface: Surface? = null
     @Volatile private var foreground = true
 
@@ -84,7 +96,25 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         session?.setSurface(surface)
     }
 
+    fun changeSoftwareDecoder(on: Boolean) {
+        softwareDecoder = on
+        StreamPrefs.setSoftwareDecoder(prefs, on)
+        reconnect()
+    }
+
+    /**
+     * Refaz a conexao com as opcoes novas. A pausa deixa a sessao antiga soltar
+     * a surface e a camera antes de a nova pedir as duas.
+     */
+    private fun reconnect() {
+        if (!connected) return
+        toggleConnection()
+        main.postDelayed(reconnectTask, RECONNECT_DELAY_MS)
+    }
+
     fun toggleConnection() {
+        main.removeCallbacks(reconnectTask)
+        warning = ""
         if (connected) {
             cancelRepeat()
             session?.disconnect()
@@ -111,21 +141,26 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             )
             // O status chega da thread do RTSP: publicar em Compose de la
             // desalinha o snapshot. Sempre pela main.
+            val gen = ++sessionGen
             val s = CameraSession(
                 getApplication(), addr.host, addr.port, pass,
                 username = addr.username, path = path, ptzMode = ptzMode,
+                softwareDecoder = softwareDecoder,
             ) { msg ->
-                main.post { status = msg }
+                main.post { if (gen == sessionGen) status = msg }
             }
-            s.onFirstFrame = { main.post { streaming = true } }
+            s.onWarning = { msg -> main.post { if (gen == sessionGen) warning = msg } }
+            s.onFirstFrame = { main.post { if (gen == sessionGen) streaming = true } }
             s.onLost = {
                 main.post {
+                    if (gen != sessionGen) return@post
                     streaming = false
                     noteDrop()
                 }
             }
             s.onEnded = {
                 main.post {
+                    if (gen != sessionGen) return@post
                     // Sessao acabou (desistiu ou desconectou): encerra decoder e
                     // audio desta sessao e volta o botao para "conectar".
                     cancelRepeat()
@@ -380,6 +415,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         scanner?.cancel()
+        main.removeCallbacks(reconnectTask)
         cancelRepeat()
         session?.disconnect()
         session = null
@@ -387,6 +423,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val MAX_ZOOM = 5f
+        const val RECONNECT_DELAY_MS = 1_000L
         /** Repeticao do comando enquanto o botao fica pressionado. */
         const val PTZ_REPEAT_MS = 400L
     }
