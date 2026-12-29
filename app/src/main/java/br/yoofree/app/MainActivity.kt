@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         cameraVm.setAppForeground(false)
+        // Ao voltar, as setas comecam escondidas (girar a tela nao conta).
+        if (!isChangingConfigurations) cameraVm.move.close()
         gridVm.setForeground(false)
     }
 }

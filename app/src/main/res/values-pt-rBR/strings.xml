@@ -152,6 +152,10 @@
     <string name="problem_camera_off">Não encontrei a câmera. Veja se ela está na tomada e se este celular está no Wi-Fi de casa.</string>
     <string name="problem_camera">A câmera respondeu, mas o vídeo não abriu. Tire-a da tomada, espere um pouco e ligue de novo.</string>
     <string name="simple_whole_image">Ver imagem inteira</string>
+    <string name="move_open">Mover câmera</string>
+    <string name="move_done">Pronto</string>
+    <string name="move_allow_title">Permitir mover a câmera</string>
+    <string name="move_allow_desc">Na tela simples, mostra o botão Mover câmera. Desligado, as setas não aparecem.</string>
     <string name="group_video">Vídeo</string>
     <string name="group_look">Aparência</string>
     <string name="group_move">Movimento da câmera e conexão</string>

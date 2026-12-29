@@ -152,6 +152,10 @@
     <string name="problem_camera_off">Could not find the camera. Check that it is plugged in and that this phone is on your home Wi-Fi.</string>
     <string name="problem_camera">The camera answered, but the video did not open. Unplug it, wait a moment and plug it back in.</string>
     <string name="simple_whole_image">Show whole image</string>
+    <string name="move_open">Move camera</string>
+    <string name="move_done">Done</string>
+    <string name="move_allow_title">Allow moving the camera</string>
+    <string name="move_allow_desc">On the simple screen, shows the Move camera button. When off, the arrows never appear.</string>
     <string name="group_video">Video</string>
     <string name="group_look">Appearance</string>
     <string name="group_move">Camera movement and connection</string>

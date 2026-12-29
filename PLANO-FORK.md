@@ -106,6 +106,10 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** `SimpleScreen`, ligada por padrão, com opção em Configurações para voltar à tela completa. Botões: girar imagem, som (só quando a câmera envia) e setas da câmera. Erros classificados em `ConnectProblem`. Na tela simples, o vídeo para 5 s após sair do app e volta ao abrir. Com zoom, "Ver imagem inteira" entra no lugar de "Girar imagem". A câmera fica sempre em Configurações, separada em grupos (Vídeo, Aparência, Movimento da câmera e conexão). Testado por adb: abertura, saída e volta, zoom e câmera inacessível. Falta testar o aviso de Wi-Fi, o de senha e o uso pela usuária final.
 
+**Setas só quando pedidas:** o botão "Mover câmera" mostra as setas e vira "Pronto". Elas somem após 15 s sem uso, ao sair do app e ao desconectar. A opção "Permitir mover a câmera" (Configurações, ligada por padrão) esconde até o botão. Lógica em `MoveControls`, com testes. Motivo: a câmera não respondeu à consulta de posições salvas, então provavelmente não há como desfazer um movimento.
+
+**Corrigido junto, nas duas telas:** se a seta sumia da tela com o dedo nela, o STOP não era enviado e o comando seguia repetindo.
+
 ## [ ] 7. Lista de câmeras
 
 **Quando:** depois do teste no celular fraco.
@@ -185,6 +189,9 @@ Celular fraco (previsto para 2026-12-29), com software e Leve ligados:
 Qualquer celular:
 
 - [ ] Grade 2x2: ampliar uma câmera, voltar e girar.
+- [ ] "Mover câmera" em pé e deitado: abrir, "Pronto", sumir em 15 s, sair e voltar.
+- [ ] Segurar uma seta e girar o celular: a câmera deve parar.
+- [ ] Desligar "Permitir mover a câmera": o botão some.
 
 O resultado decide a ordem: se borrar, tarefa 5; se for bem, tarefa 6.
 

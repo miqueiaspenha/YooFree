@@ -109,6 +109,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private var scanner: LanScanner? = null
     private val main = Handler(Looper.getMainLooper())
 
+    /** Setas da tela simples: escondidas ate alguem pedir. */
+    internal val move = MoveControls(
+        allowed = StreamPrefs.allowMove(prefs),
+        arm = { main.removeCallbacks(moveTimeout); main.postDelayed(moveTimeout, MOVE_IDLE_MS) },
+        disarm = { main.removeCallbacks(moveTimeout) },
+    )
+    private val moveTimeout: Runnable = Runnable { move.close() }
+
     private var session: CameraSession? = null
     /**
      * Numero da sessao atual. Callbacks de uma sessao antiga chegam depois da
@@ -131,6 +139,11 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun changeSimpleScreen(on: Boolean) {
         simpleScreen = on
         StreamPrefs.setSimpleScreen(prefs, on)
+    }
+
+    fun changeAllowMove(on: Boolean) {
+        move.allow(on)
+        StreamPrefs.setAllowMove(prefs, on)
     }
 
     /** Botao "Salvar e conectar" das configuracoes. */
@@ -187,6 +200,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         hasSound = false
         if (connected) {
             cancelRepeat()
+            move.close()
             session?.disconnect()
             session = null
             connected = false
@@ -244,6 +258,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     // Sessao acabou (desistiu ou desconectou): encerra decoder e
                     // audio desta sessao e volta o botao para "conectar".
                     cancelRepeat()
+                    move.close()
                     session?.disconnect()
                     session = null
                     connected = false
@@ -299,6 +314,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun ptz(command: String) {
+        move.tapped()
         session?.ptz(invertPtz(command))
     }
 
@@ -309,12 +325,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun ptzStart(direction: String) {
         YooLog.add("INFO", "PTZ", "toque DOWN $direction")
+        move.holdStarted()
         beginRepeat(invertPtz(direction), "STOP")
     }
 
     /** Botao PTZ solto: para a repeticao e manda o STOP guardado. */
     fun ptzStop(direction: String) {
         YooLog.add("INFO", "PTZ", "toque UP $direction")
+        move.holdEnded()
         endRepeat(invertPtz(direction))
     }
 
@@ -515,6 +533,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         scanner?.cancel()
         main.removeCallbacks(reconnectTask)
         main.removeCallbacks(backgroundStop)
+        move.close()
         cancelRepeat()
         session?.disconnect()
         session = null
@@ -525,6 +544,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_ZOOM = 5f
         const val RECONNECT_DELAY_MS = 1_000L
         const val BACKGROUND_STOP_MS = 5_000L
+        /** Sem uso por este tempo, as setas da tela simples somem. */
+        const val MOVE_IDLE_MS = 15_000L
         /** Repeticao do comando enquanto o botao fica pressionado. */
         const val PTZ_REPEAT_MS = 400L
     }

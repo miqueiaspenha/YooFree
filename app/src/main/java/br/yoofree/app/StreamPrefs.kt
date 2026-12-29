@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 internal object StreamPrefs {
     private const val KEY_SOFTWARE = "softwareDecoder"
     private const val KEY_SIMPLE = "simpleScreen"
+    private const val KEY_MOVE = "allowMove"
     private const val KEY_LIGHT = "lightStream"
 
     fun softwareDecoder(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_SOFTWARE, true)
@@ -21,6 +22,12 @@ internal object StreamPrefs {
 
     fun setSimpleScreen(prefs: SharedPreferences, on: Boolean) =
         prefs.edit().putBoolean(KEY_SIMPLE, on).apply()
+
+    /** Tela simples: oferecer o botao que mostra as setas da camera. */
+    fun allowMove(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_MOVE, true)
+
+    fun setAllowMove(prefs: SharedPreferences, on: Boolean) =
+        prefs.edit().putBoolean(KEY_MOVE, on).apply()
 
     /** true = Leve (transmissao secundaria); false = HD. */
     fun lightStream(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_LIGHT, true)

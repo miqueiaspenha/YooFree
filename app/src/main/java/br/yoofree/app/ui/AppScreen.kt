@@ -385,7 +385,8 @@ private fun LandscapeScreen(
                     }
                 }
 
-                LandscapeDock(
+                // Sem som e sem permissao de mover, nao sobra botao nenhum.
+                if (!vm.simpleScreen || !vm.connected || vm.hasSound || vm.move.allowed) LandscapeDock(
                     vm = vm,
                     prefs = prefs,
                     bump = bump,
@@ -446,14 +447,15 @@ private fun LandscapeDock(
                 onClick = { bump(); vm.toggleAudio() },
             )
 
-            // Na tela simples pode nao haver nenhum botao antes das setas.
-            if (!vm.simpleScreen || !vm.connected || vm.hasSound) HudDivider()
-
-            if (!vm.simpleScreen) {
+            if (vm.simpleScreen) {
+                if (vm.connected && vm.move.open) InlinePtz(vm, bump)
+                if (vm.connected && vm.move.allowed) MoveButton(vm, onUse = bump)
+            } else {
+                HudDivider()
                 InlineZoom(vm, bump)
                 HudDivider()
+                InlinePtz(vm, bump)
             }
-            InlinePtz(vm, bump)
         }
     }
 }
@@ -529,8 +531,8 @@ private fun PtzArrow(
         icon = icon,
         description = stringResource(descriptionRes),
         onTap = { bump(); vm.ptz(command) },
-        onHoldStart = { vm.ptzStart(command) },
-        onHoldEnd = { vm.ptzStop(command) },
+        onHoldStart = { bump(); vm.ptzStart(command) },
+        onHoldEnd = { bump(); vm.ptzStop(command) },
         enabled = vm.connected,
         size = 32.dp,
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1146,13 +1148,18 @@ private fun HoldIconButton(
                         // ou cancelar (dedo fora da area) para a camera.
                         holding = true
                         onHoldStart()
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                            if (change == null || !change.pressed) break
+                        // finally: se o botao sumir debaixo do dedo (giro da
+                        // tela, HUD escondido), a camera tambem precisa parar.
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null || !change.pressed) break
+                            }
+                        } finally {
+                            holding = false
+                            onHoldEnd()
                         }
-                        holding = false
-                        onHoldEnd()
                     }
                 }
             },
@@ -1409,6 +1416,20 @@ private fun SettingsSheet(
             HorizontalDivider(color = Hairline)
 
             Text(stringResource(R.string.group_move), color = TextHigh, style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.move_allow_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.move_allow_desc),
+                        color = TextLow,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.move.allowed, onCheckedChange = { vm.changeAllowMove(it) })
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

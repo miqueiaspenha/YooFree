@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
@@ -74,7 +76,10 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
                     onClick = { vm.toggleAudio() },
                 )
             }
-            BigPtzPad(vm, Modifier.align(Alignment.CenterHorizontally))
+            if (vm.move.open) BigPtzPad(vm, Modifier.align(Alignment.CenterHorizontally))
+            // Abaixo das setas: fica no mesmo lugar ao abrir, e um toque
+            // duplo sem querer nao cai em uma seta.
+            if (vm.move.allowed) MoveButton(vm, Modifier.fillMaxWidth())
         } else {
             val ready = NetAddress.parse(vm.host) != null
             BigButton(
@@ -92,6 +97,19 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
             )
         }
     }
+}
+
+/** "Mover câmera" mostra as setas; "Pronto" as esconde. */
+@Composable
+internal fun MoveButton(vm: CameraViewModel, modifier: Modifier = Modifier, onUse: () -> Unit = {}) {
+    val open = vm.move.open
+    BigButton(
+        icon = if (open) Icons.Rounded.Check else Icons.Rounded.OpenWith,
+        label = stringResource(if (open) R.string.move_done else R.string.move_open),
+        modifier = modifier,
+        highlight = open,
+        onClick = { onUse(); if (open) vm.move.close() else vm.move.open() },
+    )
 }
 
 @Composable
