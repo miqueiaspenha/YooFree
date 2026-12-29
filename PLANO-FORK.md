@@ -108,6 +108,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Setas só quando pedidas:** o botão "Mover câmera" mostra as setas e vira "Pronto". Elas somem após 15 s sem uso, ao sair do app e ao desconectar. A opção "Permitir mover a câmera" (Configurações, ligada por padrão) esconde até o botão. Lógica em `MoveControls`, com testes. Motivo: a câmera não respondeu à consulta de posições salvas, então provavelmente não há como desfazer um movimento.
 
+**Setas não moviam a câmera:** com o celular em português, a velocidade ia como `0,50` em vez de `0.50`. Corrigido em `soapNumber`, com teste. O defeito vem do projeto original; vale avisar lá. **Falta o usuário confirmar que a câmera se move.**
+
 **Deitada:** a tela simples tem os próprios botões (`SimpleLandscapeHud`), maiores, com as setas no canto do polegar. Eles não se escondem enquanto as setas estão abertas. A tela completa segue com a barra original.
 
 **Corrigido junto, nas duas telas:** se a seta sumia da tela com o dedo nela, o STOP não era enviado e o comando seguia repetindo.
@@ -174,7 +176,7 @@ Pesquisa na internet em 2026-12-29. Fonte principal: [TianEye](https://github.co
 - **Cartão pela rede:** também P2P. O [ha-yoosee](https://github.com/bukta-attila/ha-yoosee) (integração do Home Assistant) mostra as gravações, mas pede login da conta Yoosee; voz, setas e movimento ainda estão só planejados.
 - **Cartão retirado da câmera:** segundo o [yoosee-local-cloud](https://github.com/joaorura/yoosee-local-cloud/blob/HEAD/docs/protocol-reverse-engineering.md), são arquivos `.av` em pastas por data, conversíveis com `ffmpeg -c copy`. Visto em firmware 45/46, outro que não o nosso.
 - **Aviso de movimento:** o da câmera passa sempre pela nuvem. Local, só analisando o vídeo (Frigate), como já previsto.
-- **Setas:** há um caminho alternativo por RTSP (`SET_PARAMETER` com `Content-type: ptzCmd: UP`, `DWON`, `LEFT` ou `RIGHT`; `DWON` é erro do próprio firmware). As nossas já funcionam por ONVIF; fica como reserva.
+- **Setas:** há um caminho alternativo por RTSP (`SET_PARAMETER` com `Content-type: ptzCmd: UP`, `DWON`, `LEFT` ou `RIGHT`; `DWON` é erro do próprio firmware). As nossas usam ONVIF; fica como reserva se a correção da vírgula (tarefa 6) não bastar.
 - **Cortar a internet da câmera:** o yoosee-local-cloud relata que alguns firmwares travam ou reiniciam sem a nuvem. Testar antes de bloquear.
 
 ## Backlog de testes

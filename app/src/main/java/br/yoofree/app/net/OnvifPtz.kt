@@ -7,6 +7,7 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -186,8 +187,8 @@ class OnvifPtz(
             .joinToString("") { "%02x".format(it) }
 
     private fun moveBody(x: Double, y: Double, zoom: Double): String {
-        val panTilt = if (x != 0.0 || y != 0.0) "<tt:PanTilt x=\"%.2f\" y=\"%.2f\"/>".format(x, y) else ""
-        val z = if (zoom != 0.0) "<tt:Zoom x=\"%.2f\"/>".format(zoom) else ""
+        val panTilt = if (x != 0.0 || y != 0.0) "<tt:PanTilt x=\"${soapNumber(x)}\" y=\"${soapNumber(y)}\"/>" else ""
+        val z = if (zoom != 0.0) "<tt:Zoom x=\"${soapNumber(zoom)}\"/>" else ""
         return SOAP_HEAD + "<tptz:ContinuousMove xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\" xmlns:tt=\"http://www.onvif.org/ver10/schema\">" +
             "<tptz:ProfileToken>$token</tptz:ProfileToken>" +
             "<tptz:Velocity>$panTilt$z</tptz:Velocity>" +
@@ -212,3 +213,9 @@ class OnvifPtz(
             SOAP_TAIL
     }
 }
+
+/**
+ * Numero para o XML, sempre com ponto. No idioma do celular sairia "0,50" em
+ * portugues, que a camera nao entende: ela aceita o comando e nao se mexe.
+ */
+internal fun soapNumber(value: Double): String = "%.2f".format(Locale.US, value)
