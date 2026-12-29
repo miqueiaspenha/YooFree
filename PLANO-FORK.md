@@ -106,6 +106,35 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito:** `SimpleScreen`, ligada por padrão, com opção em Configurações para voltar à tela completa. Botões: girar imagem, som (só quando a câmera envia) e setas da câmera. Erros classificados em `ConnectProblem`. Na tela simples, o vídeo para 5 s após sair do app e volta ao abrir. Com zoom, "Ver imagem inteira" entra no lugar de "Girar imagem". A câmera fica sempre em Configurações, separada em grupos (Vídeo, Aparência, Movimento da câmera e conexão). Testado por adb: abertura, saída e volta, zoom e câmera inacessível. Falta testar o aviso de Wi-Fi, o de senha e o uso pela usuária final.
 
+## [ ] 7. Lista de câmeras
+
+**Quando:** depois do teste no celular fraco.
+
+- Em Configurações: lista com nome, endereço e senha. A câmera já cadastrada entra sozinha.
+- Na tela principal: botões com os nomes, só com duas câmeras ou mais. Com uma, nada muda.
+- Uma por vez: ao trocar, a anterior é desligada na hora. Ao abrir, volta para a última vista.
+
+**Aceite:** alternar entre duas câmeras sem travar e sem duas sessões ativas ao mesmo tempo.
+
+## [ ] 8. Pesquisa: enviar voz para a câmera
+
+**Quando:** sem pressa. É só pesquisa; implementar depende do resultado.
+
+Já verificado em 2026-12-28, na câmera testada:
+
+- ONVIF anuncia `AudioOutputs` 0 e `AudioSources` 1.
+- `SETUP` com `Require: www.onvif.org/ver20/backchannel` em `track2` e `track3` responde 400.
+- `OPTIONS` não lista `ANNOUNCE` nem `RECORD`, mas lista `USER_CMD_SET`, que não é padrão.
+- `DESCRIBE` exige senha e não foi testado com ela.
+
+A procurar na internet:
+
+- Pesquisas ou projetos sobre voz em câmeras Yoosee/GW/Gwell e no servidor RTSP `HIipCamera`.
+- O que faz o `USER_CMD_SET`.
+- Se o protocolo próprio da Yoosee funciona só na rede local, sem conta nem nuvem.
+
+Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
+
 ## Backlog de testes
 
 Celular fraco (previsto para 2026-12-29), com software e Leve ligados:
