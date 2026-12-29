@@ -524,7 +524,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val MAX_ZOOM = 5f
         const val RECONNECT_DELAY_MS = 1_000L
-        const val BACKGROUND_STOP_MS = 30_000L
+        const val BACKGROUND_STOP_MS = 5_000L
         /** Repeticao do comando enquanto o botao fica pressionado. */
         const val PTZ_REPEAT_MS = 400L
     }
