@@ -25,15 +25,15 @@ import java.util.Locale
 class CameraSession(
     private val context: Context,
     private val host: String,
-    port: Int = 554,
-    password: String = "",
-    username: String = "admin",
+    private val port: Int = 554,
+    private val password: String = "",
+    private val username: String = "admin",
     path: String = "onvif1",
     private val ptzMode: String = "auto",
     private val enablePtz: Boolean = true,
     softwareDecoder: Boolean = true,
     /** Preenchido so no modo Leve (ver StreamPath.Choice). */
-    fallbackPath: String? = null,
+    private val fallbackPath: String? = null,
     private val onState: (String) -> Unit
 ) : RtspClient.Listener {
 
@@ -69,6 +69,9 @@ class CameraSession(
     @Volatile private var soundSeen = false
     /** Movimento que a camera esta cumprindo (null = nenhum). */
     var onPtzBusy: ((String?) -> Unit)? = null
+    /** O som avulso do modo Leve parou sem ninguem pedir. */
+    var onSideAudioFailed: (() -> Unit)? = null
+    @Volatile private var sideAudio: RtspClient? = null
     /** Tamanho real do video, para a tela manter a proporcao. */
     var onVideoSize: ((width: Int, height: Int) -> Unit)? = null
 
@@ -120,6 +123,7 @@ class CameraSession(
     }
 
     fun disconnect() {
+        setSideAudio(false)
         client.stop()
         onvif.shutdown()
         stopRecording()
@@ -134,6 +138,45 @@ class CameraSession(
     fun setAudioEnabled(enabled: Boolean) {
         audio.enabled = enabled
         if (!enabled) audio.release()
+    }
+
+    /**
+     * Som no modo Leve: algumas cameras so mandam audio junto do HD. Abre uma
+     * segunda conexao no HD, usa so o som e joga fora o video sem decodificar,
+     * porque decodificar e que pesa no celular.
+     */
+    fun setSideAudio(on: Boolean) {
+        val old = sideAudio
+        if (on == (old != null)) return
+        if (!on) {
+            sideAudio = null
+            old?.stop()
+            audio.release()
+            return
+        }
+        val hd = fallbackPath ?: return
+        lateinit var side: RtspClient
+        side = RtspClient(
+            host, port, path = hd, password = password, username = username,
+            listener = object : RtspClient.Listener {
+                // Sem isto o cliente estranharia um video que ninguem decodifica.
+                override fun onConnected() = side.markFrameDecoded()
+                override fun onAccessUnit(nals: List<ByteArray>, ptsUs: Long) = Unit
+                override fun onError(message: String, cause: Throwable?) = Unit
+                override fun onAudio(payload: ByteArray, payloadType: Int, rtpTimestamp: Long) {
+                    if (sideAudio === side) audio.feed(payload, payloadType, rtpTimestamp)
+                }
+                override fun onDisconnected() {
+                    if (sideAudio === side) onSideAudioFailed?.invoke()
+                }
+            },
+        )
+        YooLog.add("INFO", "SES", "som do modo Leve pela transmissao HD")
+        audio.release()
+        audio.enabled = true
+        side.setRetryAllowed(retryAllowed)
+        sideAudio = side
+        side.start()
     }
 
     fun setAudioMuted(muted: Boolean) {
@@ -156,7 +199,13 @@ class CameraSession(
     }
 
     /** App em segundo plano segura as tentativas de reconexao (bateria). */
-    fun setRetryAllowed(allowed: Boolean) = client.setRetryAllowed(allowed)
+    fun setRetryAllowed(allowed: Boolean) {
+        retryAllowed = allowed
+        client.setRetryAllowed(allowed)
+        sideAudio?.setRetryAllowed(allowed)
+    }
+
+    private var retryAllowed = true
 
     override fun onAudio(payload: ByteArray, payloadType: Int, rtpTimestamp: Long) {
         if (!soundSeen) {

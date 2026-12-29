@@ -165,6 +165,7 @@
     <string name="talk_failed">The camera did not open the voice channel. Try again.</string>
     <string name="talk_mic_ready">Microphone allowed. Hold the button to talk.</string>
     <string name="talk_mic_denied">To talk, allow the microphone for this app in Android settings.</string>
+    <string name="light_sound_failed">The sound stopped. Tap the sound button to try again.</string>
     <string name="group_video">Video</string>
     <string name="group_look">Appearance</string>
     <string name="group_move">Camera movement and connection</string>

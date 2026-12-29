@@ -440,11 +440,11 @@ private fun LandscapeDock(
                 content = if (vm.recording) Bg else Good,
                 onClick = { bump(); vm.toggleRecording() },
             )
-            if (vm.hasSound) YooIconButton(
-                icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                description = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+            if (vm.canHear) YooIconButton(
+                icon = if (vm.soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                description = stringResource(if (vm.soundOn) R.string.desc_audio_off else R.string.desc_audio_on),
                 container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                content = if (vm.audioOn) Accent else TextLow,
+                content = if (vm.soundOn) Accent else TextLow,
                 onClick = { bump(); vm.toggleAudio() },
             )
             if (vm.connected && vm.talkAllowed) {
@@ -969,13 +969,13 @@ private fun ControlDock(vm: CameraViewModel) {
                     onClick = { vm.toggleRecording() },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // So aparece se a camera manda som (no Leve, algumas nao mandam).
-                    if (vm.hasSound) YooIconButton(
-                        icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                        description = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+                    // So aparece se ha som para ouvir (no Leve, pode vir do HD).
+                    if (vm.canHear) YooIconButton(
+                        icon = if (vm.soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                        description = stringResource(if (vm.soundOn) R.string.desc_audio_off else R.string.desc_audio_on),
                         size = 44.dp,
                         container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        content = if (vm.audioOn) Accent else TextLow,
+                        content = if (vm.soundOn) Accent else TextLow,
                         onClick = { vm.toggleAudio() },
                     )
                     YooIconButton(

@@ -85,10 +85,10 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
                     highlight = vm.zoomed,
                     onClick = { if (vm.zoomed) vm.resetView() else vm.cycleRotation() },
                 )
-                // So aparece se a camera manda som (no Leve, algumas nao mandam).
-                if (vm.hasSound) BigButton(
-                    icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                    label = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+                // So aparece se ha som para ouvir (no Leve, pode vir do HD).
+                if (vm.canHear) BigButton(
+                    icon = if (vm.soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                    label = stringResource(if (vm.soundOn) R.string.desc_audio_off else R.string.desc_audio_on),
                     modifier = Modifier.weight(1f),
                     onClick = { vm.toggleAudio() },
                 )
@@ -142,9 +142,9 @@ internal fun SimpleLandscapeHud(vm: CameraViewModel, bump: () -> Unit, onOpenSet
             Modifier.align(Alignment.TopEnd),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (vm.hasSound) GlassIconButton(
-                icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                description = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+            if (vm.canHear) GlassIconButton(
+                icon = if (vm.soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                description = stringResource(if (vm.soundOn) R.string.desc_audio_off else R.string.desc_audio_on),
                 size = 60.dp,
                 onClick = { bump(); vm.toggleAudio() },
             )

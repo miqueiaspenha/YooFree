@@ -11,6 +11,7 @@ internal object StreamPrefs {
     private const val KEY_SIMPLE = "simpleScreen"
     private const val KEY_MOVE = "allowMove"
     private const val KEY_TALK = "allowTalk"
+    private const val KEY_LIGHT_SOUND = "lightSound"
     private const val KEY_LIGHT = "lightStream"
 
     fun softwareDecoder(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_SOFTWARE, true)
@@ -35,6 +36,12 @@ internal object StreamPrefs {
 
     fun setAllowTalk(prefs: SharedPreferences, on: Boolean) =
         prefs.edit().putBoolean(KEY_TALK, on).apply()
+
+    /** Som no modo Leve: gasta uma segunda conexao, por isso comeca desligado. */
+    fun lightSound(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_LIGHT_SOUND, false)
+
+    fun setLightSound(prefs: SharedPreferences, on: Boolean) =
+        prefs.edit().putBoolean(KEY_LIGHT_SOUND, on).apply()
 
     /** true = Leve (transmissao secundaria); false = HD. */
     fun lightStream(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_LIGHT, true)

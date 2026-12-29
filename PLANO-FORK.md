@@ -138,6 +138,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Feito, falta testar com fala de verdade:** botão "Segurar para falar" nas telas simples e completa, só com a opção "Permitir falar pela câmera" ligada (vem desligada). O microfone liga depois que a câmera abre o canal e desliga ao soltar, ao girar ou ao sair do app. O som da câmera fica mudo durante a fala e 1 s depois. Código em `VoiceTalk` e `VoiceProtocol`, com testes do formato. Reserva inicial de 200 ms de silêncio.
 
+**Som no modo Leve:** a câmera testada só manda áudio no HD, mas aceita as duas transmissões juntas (20 s de teste, cerca de 1,1 Mbit/s somadas, som sem pausas acima de 0,1 s). O botão de som abre uma segunda conexão no HD e descarta o vídeo sem decodificar (`CameraSession.setSideAudio`). Começa desligado, e a escolha fica guardada. Conferido por adb: a conexão abre e fecha com o botão, taxa de 16000 Hz. Falta ouvir, medir o peso no celular fraco e testar com mais de um celular.
+
 Já verificado em 2026-12-28, na câmera testada:
 
 - ONVIF anuncia `AudioOutputs` 0 e `AudioSources` 1.

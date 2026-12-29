@@ -63,6 +63,18 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     /** A camera esta mandando som nesta conexao. */
     var hasSound by mutableStateOf(false)
         private set
+    /** No Leve sem som proprio, da para ouvir por uma segunda conexao. */
+    private var sideSoundOffered by mutableStateOf(false)
+    private var lightSound by mutableStateOf(StreamPrefs.lightSound(prefs))
+    /** Ha o que ligar no botao de som. */
+    val canHear: Boolean get() = hasSound || sideSoundOffered
+    val soundOn: Boolean get() = if (hasSound) audioOn else lightSound
+    private val offerSideSound = Runnable {
+        if (!connected || hasSound) return@Runnable
+        sideSoundOffered = true
+        if (lightSound) session?.setSideAudio(true)
+    }
+
     /** Seta que a camera ainda esta cumprindo (null = nenhuma). */
     var moving by mutableStateOf<String?>(null)
         private set
@@ -255,6 +267,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         warning = ""
         problem = null
         hasSound = false
+        main.removeCallbacks(offerSideSound)
+        sideSoundOffered = false
         if (connected) {
             cancelRepeat()
             move.close()
@@ -304,9 +318,39 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            s.onFirstFrame = { main.post { if (gen == sessionGen) { streaming = true; problem = null } } }
+            s.onFirstFrame = {
+                main.post {
+                    if (gen != sessionGen) return@post
+                    streaming = true
+                    problem = null
+                    // Da tempo de a propria transmissao Leve mandar som.
+                    if (stream.fallback != null && !canHear) {
+                        main.removeCallbacks(offerSideSound)
+                        main.postDelayed(offerSideSound, SIDE_SOUND_WAIT_MS)
+                    }
+                }
+            }
+            s.onSideAudioFailed = {
+                main.post {
+                    if (gen != sessionGen) return@post
+                    lightSound = false
+                    session?.setSideAudio(false)
+                    toast(R.string.light_sound_failed)
+                }
+            }
             s.onProblem = { p -> main.post { if (gen == sessionGen) problem = describe(p) } }
-            s.onSound = { main.post { if (gen == sessionGen) hasSound = true } }
+            s.onSound = {
+                main.post {
+                    if (gen != sessionGen) return@post
+                    hasSound = true
+                    // O Leve tem som proprio: a segunda conexao sobra.
+                    if (sideSoundOffered) {
+                        sideSoundOffered = false
+                        session?.setSideAudio(false)
+                        session?.setAudioEnabled(audioOn)
+                    }
+                }
+            }
             s.onLost = {
                 main.post {
                     if (gen != sessionGen) return@post
@@ -328,6 +372,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     connected = false
                     streaming = false
                     recording = false
+                    main.removeCallbacks(offerSideSound)
+                    sideSoundOffered = false
                 }
             }
             s.setRetryAllowed(foreground)
@@ -472,6 +518,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private fun cancelRepeat() = endRepeat(sendStop = false)
 
     fun toggleAudio() {
+        if (!hasSound) {
+            lightSound = !lightSound
+            StreamPrefs.setLightSound(prefs, lightSound)
+            session?.setSideAudio(lightSound)
+            return
+        }
         audioOn = !audioOn
         prefs.edit().putBoolean("audioOn", audioOn).apply()
         session?.setAudioEnabled(audioOn)
@@ -601,6 +653,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         move.close()
         stopTalk()
         main.removeCallbacks(unmute)
+        main.removeCallbacks(offerSideSound)
         cancelRepeat()
         session?.disconnect()
         session = null
@@ -611,6 +664,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_ZOOM = 5f
         const val RECONNECT_DELAY_MS = 1_000L
         const val BACKGROUND_STOP_MS = 5_000L
+        const val SIDE_SOUND_WAIT_MS = 3_000L
         const val TALK_ECHO_MS = 1_000L
         /** Sem uso por este tempo, as setas da tela simples somem. */
         const val MOVE_IDLE_MS = 15_000L
