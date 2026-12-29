@@ -69,7 +69,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -322,8 +321,9 @@ private fun LandscapeScreen(
 
     // So esconde sozinho quando ha camera conectada. Sem conexao o HUD fica
     // visivel (o botao de energia precisa estar a mao).
-    LaunchedEffect(hudVisible, hudActivity, vm.connected) {
-        if (!hudVisible || !vm.connected) return@LaunchedEffect
+    // Com as setas da tela simples abertas, espera elas fecharem.
+    LaunchedEffect(hudVisible, hudActivity, vm.connected, vm.move.open) {
+        if (!hudVisible || !vm.connected || vm.move.open) return@LaunchedEffect
         delay(5_000)
         hudVisible = false
     }
@@ -348,7 +348,7 @@ private fun LandscapeScreen(
             enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 12 },
             exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 12 },
         ) {
-            Box(
+            if (vm.simpleScreen) SimpleLandscapeHud(vm, bump, onOpenSettings) else Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .safeDrawingPadding()
@@ -363,16 +363,12 @@ private fun LandscapeScreen(
                 ) {
                     StatusPill(vm, maxWidth = 320.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!vm.simpleScreen) GlassIconButton(
+                        GlassIconButton(
                             icon = Icons.Rounded.GridView,
                             description = stringResource(R.string.grid_view),
                             onClick = { bump(); onEnterGrid() },
                         )
-                        if (vm.simpleScreen && vm.zoomed) GlassIconButton(
-                            icon = Icons.Rounded.ZoomOutMap,
-                            description = stringResource(R.string.simple_whole_image),
-                            onClick = { bump(); vm.resetView() },
-                        ) else GlassIconButton(
+                        GlassIconButton(
                             icon = Icons.Rounded.ScreenRotation,
                             description = stringResource(R.string.desc_rotate),
                             onClick = { bump(); vm.cycleRotation() },
@@ -385,8 +381,7 @@ private fun LandscapeScreen(
                     }
                 }
 
-                // Sem som e sem permissao de mover, nao sobra botao nenhum.
-                if (!vm.simpleScreen || !vm.connected || vm.hasSound || vm.move.allowed) LandscapeDock(
+                LandscapeDock(
                     vm = vm,
                     prefs = prefs,
                     bump = bump,
@@ -417,7 +412,7 @@ private fun LandscapeDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (!vm.simpleScreen || !vm.connected) YooIconButton(
+            YooIconButton(
                 icon = Icons.Rounded.PowerSettingsNew,
                 description = stringResource(if (vm.connected) R.string.action_disconnect else R.string.action_connect),
                 enabled = vm.connected || vm.host.isNotBlank(),
@@ -431,7 +426,7 @@ private fun LandscapeDock(
                     vm.toggleConnection()
                 },
             )
-            if (!vm.simpleScreen) YooIconButton(
+            YooIconButton(
                 icon = if (vm.recording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
                 description = stringResource(if (vm.recording) R.string.desc_record_stop else R.string.desc_record_start),
                 enabled = vm.connected,
@@ -447,15 +442,10 @@ private fun LandscapeDock(
                 onClick = { bump(); vm.toggleAudio() },
             )
 
-            if (vm.simpleScreen) {
-                if (vm.connected && vm.move.open) InlinePtz(vm, bump)
-                if (vm.connected && vm.move.allowed) MoveButton(vm, onUse = bump)
-            } else {
-                HudDivider()
-                InlineZoom(vm, bump)
-                HudDivider()
-                InlinePtz(vm, bump)
-            }
+            HudDivider()
+            InlineZoom(vm, bump)
+            HudDivider()
+            InlinePtz(vm, bump)
         }
     }
 }
@@ -572,7 +562,7 @@ internal fun Header(vm: CameraViewModel, onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun StatusPill(vm: CameraViewModel, maxWidth: Dp = 190.dp) {
+internal fun StatusPill(vm: CameraViewModel, maxWidth: Dp = 190.dp) {
     val dotColor = when {
         if (vm.simpleScreen) vm.streaming else vm.connected -> Good
         vm.scanning -> Accent
@@ -1179,6 +1169,7 @@ private fun HoldIconButton(
 internal fun GlassIconButton(
     icon: ImageVector,
     description: String,
+    size: Dp = 44.dp,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -1186,12 +1177,12 @@ internal fun GlassIconButton(
         color = Color.Black.copy(alpha = 0.40f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
+        IconButton(onClick = onClick, modifier = Modifier.size(size)) {
             Icon(
                 imageVector = icon,
                 contentDescription = description,
                 tint = Color.White,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(size / 2),
             )
         }
     }

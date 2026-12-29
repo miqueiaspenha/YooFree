@@ -2,6 +2,7 @@ package br.yoofree.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.yoofree.app.CameraViewModel
 import br.yoofree.app.R
@@ -81,27 +83,86 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
             // duplo sem querer nao cai em uma seta.
             if (vm.move.allowed) MoveButton(vm, Modifier.fillMaxWidth())
         } else {
-            val ready = NetAddress.parse(vm.host) != null
-            BigButton(
-                icon = if (ready) Icons.Rounded.PowerSettingsNew else Icons.Rounded.Settings,
-                label = stringResource(
-                    when {
-                        !ready -> R.string.simple_setup
-                        vm.problem != null -> R.string.simple_retry
-                        else -> R.string.simple_watch
-                    }
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                highlight = true,
-                onClick = { if (ready) vm.toggleConnection() else onOpenSettings() },
+            WatchButton(vm, Modifier.fillMaxWidth(), onOpenSettings)
+        }
+    }
+}
+
+/** Sem conexao: ver a camera, tentar de novo ou configurar. */
+@Composable
+private fun WatchButton(vm: CameraViewModel, modifier: Modifier, onOpenSettings: () -> Unit) {
+    val ready = NetAddress.parse(vm.host) != null
+    BigButton(
+        icon = if (ready) Icons.Rounded.PowerSettingsNew else Icons.Rounded.Settings,
+        label = stringResource(
+            when {
+                !ready -> R.string.simple_setup
+                vm.problem != null -> R.string.simple_retry
+                else -> R.string.simple_watch
+            }
+        ),
+        modifier = modifier,
+        highlight = true,
+        onClick = { if (ready) vm.toggleConnection() else onOpenSettings() },
+    )
+}
+
+/**
+ * Tela simples deitada, por cima do video: botoes grandes no alto e as setas
+ * no canto do polegar, com o meio da imagem livre.
+ */
+@Composable
+internal fun SimpleLandscapeHud(vm: CameraViewModel, bump: () -> Unit, onOpenSettings: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        StatusPill(vm)
+        Row(
+            Modifier.align(Alignment.TopEnd),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (vm.hasSound) GlassIconButton(
+                icon = if (vm.audioOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                description = stringResource(if (vm.audioOn) R.string.desc_audio_off else R.string.desc_audio_on),
+                size = 60.dp,
+                onClick = { bump(); vm.toggleAudio() },
             )
+            GlassIconButton(
+                icon = if (vm.zoomed) Icons.Rounded.ZoomOutMap else Icons.Rounded.ScreenRotation,
+                description = stringResource(if (vm.zoomed) R.string.simple_whole_image else R.string.simple_rotate),
+                size = 60.dp,
+                onClick = { bump(); if (vm.zoomed) vm.resetView() else vm.cycleRotation() },
+            )
+            GlassIconButton(
+                icon = Icons.Rounded.Settings,
+                description = stringResource(R.string.desc_settings),
+                size = 60.dp,
+                onClick = { bump(); onOpenSettings() },
+            )
+        }
+        Column(
+            Modifier.align(Alignment.BottomEnd),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Largura fixa: "Pronto" ocupa o lugar exato de "Mover câmera".
+            val width = Modifier.width(212.dp)
+            if (!vm.connected) {
+                WatchButton(vm, Modifier, onOpenSettings)
+            } else if (vm.move.allowed) {
+                if (vm.move.open) BigPtzPad(vm, Modifier, 56.dp)
+                MoveButton(vm, width, onUse = bump)
+            }
         }
     }
 }
 
 /** "Mover câmera" mostra as setas; "Pronto" as esconde. */
 @Composable
-internal fun MoveButton(vm: CameraViewModel, modifier: Modifier = Modifier, onUse: () -> Unit = {}) {
+private fun MoveButton(vm: CameraViewModel, modifier: Modifier, onUse: () -> Unit = {}) {
     val open = vm.move.open
     BigButton(
         icon = if (open) Icons.Rounded.Check else Icons.Rounded.OpenWith,
@@ -113,12 +174,12 @@ internal fun MoveButton(vm: CameraViewModel, modifier: Modifier = Modifier, onUs
 }
 
 @Composable
-private fun BigPtzPad(vm: CameraViewModel, modifier: Modifier) {
+private fun BigPtzPad(vm: CameraViewModel, modifier: Modifier, size: Dp = 60.dp) {
     @Composable
-    fun arrow(icon: ImageVector, desc: Int, command: String) = PtzHoldButton(vm, icon, desc, command, 60.dp)
+    fun arrow(icon: ImageVector, desc: Int, command: String) = PtzHoldButton(vm, icon, desc, command, size)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         arrow(Icons.Rounded.KeyboardArrowUp, R.string.desc_ptz_up, "UP")
-        Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(size)) {
             arrow(Icons.Rounded.KeyboardArrowLeft, R.string.desc_ptz_left, "LEFT")
             arrow(Icons.Rounded.KeyboardArrowRight, R.string.desc_ptz_right, "RIGHT")
         }

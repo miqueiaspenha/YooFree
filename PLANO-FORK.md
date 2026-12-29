@@ -108,6 +108,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Setas só quando pedidas:** o botão "Mover câmera" mostra as setas e vira "Pronto". Elas somem após 15 s sem uso, ao sair do app e ao desconectar. A opção "Permitir mover a câmera" (Configurações, ligada por padrão) esconde até o botão. Lógica em `MoveControls`, com testes. Motivo: a câmera não respondeu à consulta de posições salvas, então provavelmente não há como desfazer um movimento.
 
+**Deitada:** a tela simples tem os próprios botões (`SimpleLandscapeHud`), maiores, com as setas no canto do polegar. Eles não se escondem enquanto as setas estão abertas. A tela completa segue com a barra original.
+
 **Corrigido junto, nas duas telas:** se a seta sumia da tela com o dedo nela, o STOP não era enviado e o comando seguia repetindo.
 
 ## [ ] 7. Lista de câmeras
