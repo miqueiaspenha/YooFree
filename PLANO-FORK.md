@@ -155,7 +155,9 @@ Pesquisa na internet em 2026-12-29 (lido nos projetos, **nada testado na nossa c
 
 Teste em 2026-12-29 na nossa câmera (firmware 40.01.27), **sem enviar som**: o OPEN em `/onvif0` respondeu 200 em cerca de 0,35 s e o CLOSE também respondeu 200. Depois, RTSP e ONVIF seguiam respondendo. Isso mostra que o comando é aceito nesse formato, mas **ainda não prova que o som sai** no alto-falante.
 
-Próximo passo, só com o aval do usuário e quem estiver perto da câmera avisado: um bipe curto e baixo, para confirmar o som e a taxa (8000 ou 16000 Hz).
+**Som confirmado em 2026-12-29:** dois bipes de 0,4 s, a 8000 Hz e 15% do volume, saíram limpos no alto-falante, segundo quem estava perto da câmera. Formato usado: OPEN em `/onvif0`, pacotes de 320 bytes de PCM 16 bits com até 1 s de adiantamento, e CLOSE em `/onvif1` 2 s depois do fim.
+
+Falta descobrir: o menor adiantamento sem falhas (é o atraso da conversa), se a voz funciona junto com o vídeo do app aberto e se dá eco com o som ligado.
 
 Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
 
