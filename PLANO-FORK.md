@@ -127,11 +127,15 @@ Já verificado em 2026-12-28, na câmera testada:
 - `OPTIONS` não lista `ANNOUNCE` nem `RECORD`, mas lista `USER_CMD_SET`, que não é padrão.
 - `DESCRIBE` com senha, pedindo o canal de voz: só anuncia `track1` (vídeo) e `track2` (som da câmera). Não há canal de voz pelo padrão; resta o protocolo próprio.
 
-A procurar na internet:
+Pesquisa na internet em 2026-12-29 (lido nos projetos, **nada testado na nossa câmera**):
 
-- Pesquisas ou projetos sobre voz em câmeras Yoosee/GW/Gwell e no servidor RTSP `HIipCamera`.
-- O que faz o `USER_CMD_SET`.
-- Se o protocolo próprio da Yoosee funciona só na rede local, sem conta nem nuvem.
+- [yoosee-intercom](https://github.com/realldz/yoosee-intercom) (MIT) envia voz pela rede local, na porta 554, sem conta nem nuvem, usando o `USER_CMD_SET`.
+- Abrir: `USER_CMD_SET rtsp://<IP>/onvif0 RTSP/1.0`, `CSeq: 8`, `Content-length: strlen(Content-type)` (esse texto mesmo, ao pé da letra) e `Content-type: AudioCtlCmd:OPEN`. Fechar: igual, com `CSeq: 10`, `/onvif1` e `AudioCtlCmd:CLOSE`. O README usa `/onvif1` também para abrir; o código usa `/onvif0`.
+- Áudio: PCM 16 bits little-endian, mono, 8000 ou 16000 Hz conforme o modelo. Cada pacote: `$`, canal 2, tamanho 332 em **little-endian** (`24 02 4C 01`), 12 bytes zerados e 320 bytes de som.
+- O projeto junta cerca de 1 s antes de enviar e fica até 2 s adiantado. Para conversa, isso é atraso; teria de ser reduzido.
+- Contra: ele não informa modelos nem firmwares testados, e [outro projeto](https://github.com/victorbillyph/Yoosee-camera-documentation) relata que a câmera fechou a conexão ao usar o `USER_CMD_SET`, sem dizer com que formato.
+
+Próximo passo: com alguém perto da câmera avisado, mandar só o OPEN e o CLOSE; se aceitar, um bipe curto e baixo.
 
 Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
 
@@ -154,6 +158,16 @@ Consulta ONVIF em 2026-12-29, firmware 40.01.27, só leitura, com e sem senha:
 - **Conclusão:** ajustar imagem, hora, senha e Wi-Fi por ONVIF parece inviável neste firmware. A câmera anuncia eventos, mas não respondeu a eles; o aviso de movimento deve vir da análise do vídeo.
 - **Não confiar no que o ONVIF anuncia sobre mídia:** diz H.264 e 8 kHz, mas a câmera envia H.265 e 16 kHz (o SDP está certo).
 - Não testado, porque altera a câmera: `SystemReboot` e qualquer `Set...`.
+
+Pesquisa na internet em 2026-12-29. Fonte principal: [TianEye](https://github.com/andrewloable/TianEye/tree/HEAD/docs), que analisou o app oficial 6.46.1 e uma câmera de firmware 32.01.37. **Nada disso foi testado na nossa câmera.**
+
+- **Wi-Fi:** o QR code vai do celular direto para a câmera e o formato está descrito: campos em sequência, cada um com número, tamanho em 2 dígitos hexadecimais e valor (0 = rede, 1 = senha, 2 = tipo de segurança, 3 = conta, 4 = idioma, 5 = código da nuvem, só nas câmeras da família IoTVideo). O vínculo com a conta passa pela nuvem. Não se sabe se a câmera aceita só a troca de Wi-Fi com um QR nosso, sem o código. Testar exige reconfigurar a câmera, com risco de ela sair da rede.
+- **Ajustes (imagem, visão noturna, LED, volume, fuso):** vão pelo protocolo P2P próprio. No app oficial, a sessão é montada pela nuvem, mesmo no Wi-Fi de casa. A exceção é o modo em que a câmera cria a própria rede (`GW_AP_...`). Não achei implementação local pronta.
+- **Cartão pela rede:** também P2P. O [ha-yoosee](https://github.com/bukta-attila/ha-yoosee) (integração do Home Assistant) mostra as gravações, mas pede login da conta Yoosee; voz, setas e movimento ainda estão só planejados.
+- **Cartão retirado da câmera:** segundo o [yoosee-local-cloud](https://github.com/joaorura/yoosee-local-cloud/blob/HEAD/docs/protocol-reverse-engineering.md), são arquivos `.av` em pastas por data, conversíveis com `ffmpeg -c copy`. Visto em firmware 45/46, outro que não o nosso.
+- **Aviso de movimento:** o da câmera passa sempre pela nuvem. Local, só analisando o vídeo (Frigate), como já previsto.
+- **Setas:** há um caminho alternativo por RTSP (`SET_PARAMETER` com `Content-type: ptzCmd: UP`, `DWON`, `LEFT` ou `RIGHT`; `DWON` é erro do próprio firmware). As nossas já funcionam por ONVIF; fica como reserva.
+- **Cortar a internet da câmera:** o yoosee-local-cloud relata que alguns firmwares travam ou reiniciam sem a nuvem. Testar antes de bloquear.
 
 ## Backlog de testes
 
