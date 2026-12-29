@@ -135,7 +135,9 @@ Pesquisa na internet em 2026-12-29 (lido nos projetos, **nada testado na nossa c
 - O projeto junta cerca de 1 s antes de enviar e fica até 2 s adiantado. Para conversa, isso é atraso; teria de ser reduzido.
 - Contra: ele não informa modelos nem firmwares testados, e [outro projeto](https://github.com/victorbillyph/Yoosee-camera-documentation) relata que a câmera fechou a conexão ao usar o `USER_CMD_SET`, sem dizer com que formato.
 
-Próximo passo: com alguém perto da câmera avisado, mandar só o OPEN e o CLOSE; se aceitar, um bipe curto e baixo.
+Teste em 2026-12-29 na nossa câmera (firmware 40.01.27), **sem enviar som**: o OPEN em `/onvif0` respondeu 200 em cerca de 0,35 s e o CLOSE também respondeu 200. Depois, RTSP e ONVIF seguiam respondendo. Isso mostra que o comando é aceito nesse formato, mas **ainda não prova que o som sai** no alto-falante.
+
+Próximo passo, só com o aval do usuário e quem estiver perto da câmera avisado: um bipe curto e baixo, para confirmar o som e a taxa (8000 ou 16000 Hz).
 
 Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
 
