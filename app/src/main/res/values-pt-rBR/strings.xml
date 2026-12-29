@@ -87,10 +87,8 @@
     <string name="glossary_vpn">Túnel criptografado que coloca o celular \"dentro\" da rede de casa, pra acessar a câmera de fora sem expor nada na internet.</string>
 
     <string name="diagnostics_title">Diagnóstico</string>
-    <string name="diagnostics_body">Se a câmera travar ou a imagem ficar preta, envie o relatório: ele abre uma issue no GitHub já preenchida com o log dos eventos do app (sem dados pessoais — senha nunca é incluída).</string>
-    <string name="action_send_report">Enviar relatório de falhas</string>
+    <string name="diagnostics_body">Se a câmera travar ou a imagem ficar preta, salve o relatório e envie para quem ajuda você. Ele traz os eventos do app e o endereço da câmera na sua rede, mas não a senha.</string>
     <string name="toast_no_browser">Sem navegador para abrir a issue</string>
-    <string name="report_copied_toast">Relatório copiado — cole na página da issue que abriu</string>
 
     <string name="update_check">Verificar atualização</string>
     <string name="update_checking">Verificando…</string>
@@ -105,7 +103,6 @@
 
     <!-- Issue report -->
     <string name="report_title">Relatório automático do YooFree (bug/câmera travando ou preta)</string>
-    <string name="report_app_issue_title">[app] Relatório automático v%1$s</string>
     <string name="report_log_summary">Log de eventos</string>
     <string name="report_connected">Conectado</string>
     <string name="report_recording">Gravando</string>
@@ -114,7 +111,6 @@
     <string name="report_battery_opt">Otimização de bateria</string>
     <string name="report_wifi">Wi-Fi</string>
     <string name="report_ptz_mode">Modo PTZ</string>
-    <string name="report_no_events">Nenhuma sessão da câmera registrada ainda. Conecte à câmera, reproduza o problema e envie o relatório.</string>
     <string name="action_save_report">Salvar relatório em arquivo</string>
     <string name="report_saved_toast">Relatório salvo</string>
     <string name="report_save_failed">Não foi possível salvar o relatório</string>

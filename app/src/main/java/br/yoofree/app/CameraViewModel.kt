@@ -68,7 +68,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         // Restauracao do ultimo endereco salvo: em TV box o app morre no
         // reboot e precisa voltar conectado sem ninguem digitar nada.
         if (host.isNotBlank()) {
-            YooLog.add("INFO", "SES", "endereco restaurado dos prefs: $host")
+            YooLog.add("INFO", "SES", "endereco restaurado dos prefs: ${safeHost()}")
         }
     }
 
@@ -79,7 +79,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun tryAutoConnect() {
         if (connected) return
         if (host.isBlank() || NetAddress.parse(host) == null) return
-        YooLog.add("INFO", "SES", "auto-conexao com endereco salvo $host")
+        YooLog.add("INFO", "SES", "auto-conexao com endereco salvo ${safeHost()}")
         toggleConnection()
     }
 
@@ -119,6 +119,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private var currentSurface: Surface? = null
     internal val surfaceKeeper = SurfaceKeeper()
     @Volatile private var foreground = true
+
+    /** Para logs: sem usuario, senha nem caminho do endereco digitado. */
+    private fun safeHost(): String = NetAddress.parse(host)?.display ?: "(endereco invalido)"
 
     fun setSurface(surface: Surface?) {
         currentSurface = surface
@@ -198,7 +201,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             // Endereco/senha persistidos em qualquer caminho de conexao (#64):
             // no proximo boot o app reconecta sozinho (TV boxes).
             prefs.edit().putString("host", host).putString("pass", password).apply()
-            YooLog.add("INFO", "SES", "endereco salvo nos prefs: $host")
+            YooLog.add("INFO", "SES", "endereco salvo nos prefs: ${safeHost()}")
             val pass = addr.password ?: password.trim()
             val stream = StreamPath.choose(addr, lightStream)
             YooLog.add(

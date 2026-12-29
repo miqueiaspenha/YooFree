@@ -87,10 +87,8 @@
     <string name="glossary_vpn">Encrypted tunnel that puts the phone \"inside\" your home network, so you can reach the camera from outside without exposing anything to the internet.</string>
 
     <string name="diagnostics_title">Diagnostics</string>
-    <string name="diagnostics_body">If the camera freezes or the image stays black, send the report: it opens a GitHub issue already filled with the app event log (no personal data — the password is never included).</string>
-    <string name="action_send_report">Send failure report</string>
+    <string name="diagnostics_body">If the camera freezes or the image stays black, save the report and send it to whoever helps you. It has the app event log and the camera address on your network, but not the password.</string>
     <string name="toast_no_browser">No browser available to open the issue</string>
-    <string name="report_copied_toast">Report copied — paste it on the issue page that opened</string>
 
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
@@ -105,7 +103,6 @@
 
     <!-- Issue report -->
     <string name="report_title">YooFree automatic report (bug/camera frozen or black)</string>
-    <string name="report_app_issue_title">[app] Automatic report v%1$s</string>
     <string name="report_log_summary">Event log</string>
     <string name="report_connected">Connected</string>
     <string name="report_recording">Recording</string>
@@ -114,7 +111,6 @@
     <string name="report_battery_opt">Battery optimization</string>
     <string name="report_wifi">Wi-Fi</string>
     <string name="report_ptz_mode">PTZ mode</string>
-    <string name="report_no_events">No camera session recorded yet. Connect to the camera, reproduce the problem and send the report.</string>
     <string name="action_save_report">Save report to file</string>
     <string name="report_saved_toast">Report saved</string>
     <string name="report_save_failed">Could not save the report</string>

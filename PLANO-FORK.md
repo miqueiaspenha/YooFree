@@ -30,7 +30,7 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Aceite:** os dois apps instalados juntos, sem oferta de atualização do original.
 
-**Feito:** `br.yoofree.leve`, nome "YooFree Leve", atualização desligada por `UpdateChecker.ENABLED`. O botão "Enviar relatório de falha" ainda abre uma issue no projeto original.
+**Feito:** `br.yoofree.leve`, nome "YooFree Leve", atualização desligada por `UpdateChecker.ENABLED`. O botão "Enviar relatório de falha" foi removido, porque abria uma issue no projeto original; ficou "Salvar relatório em arquivo".
 
 ## [~] 2. Opção "Decodificar por software"
 
