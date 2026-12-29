@@ -125,7 +125,7 @@ Já verificado em 2026-12-28, na câmera testada:
 - ONVIF anuncia `AudioOutputs` 0 e `AudioSources` 1.
 - `SETUP` com `Require: www.onvif.org/ver20/backchannel` em `track2` e `track3` responde 400.
 - `OPTIONS` não lista `ANNOUNCE` nem `RECORD`, mas lista `USER_CMD_SET`, que não é padrão.
-- `DESCRIBE` exige senha e não foi testado com ela.
+- `DESCRIBE` com senha, pedindo o canal de voz: só anuncia `track1` (vídeo) e `track2` (som da câmera). Não há canal de voz pelo padrão; resta o protocolo próprio.
 
 A procurar na internet:
 
@@ -134,6 +134,26 @@ A procurar na internet:
 - Se o protocolo próprio da Yoosee funciona só na rede local, sem conta nem nuvem.
 
 Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
+
+## [ ] 9. Independência do app oficial
+
+**Objetivo do usuário:** não depender do app oficial na maior parte das funções. O app oficial fica só para instalar a câmera ou trocar o Wi-Fi.
+
+Ordem combinada:
+
+1. Teste no celular fraco.
+2. Lista de câmeras (tarefa 7).
+3. Consultar o que a câmera permite ajustar: **feito**, resultado abaixo.
+4. Acesso de fora: Tailscale em um notebook antigo, na rede da câmera. Depois, gravação contínua e aviso de movimento nele (avaliar o Frigate).
+5. Pesquisas: voz (tarefa 8), gravações do cartão de memória e configuração do Wi-Fi.
+
+Consulta ONVIF em 2026-12-29, firmware 40.01.27, só leitura, com e sem senha:
+
+- **Respondeu:** `GetCapabilities`, `GetServices`, `GetDeviceInformation`, `GetNetworkInterfaces`, `GetProfiles`, `GetVideoSources`, `GetVideoEncoderConfigurations`.
+- **Fechou a conexão sem responder:** `GetImagingSettings`, `GetSystemDateAndTime`, `GetNTP`, `GetUsers`, `GetNetworkProtocols`, `GetDot11Capabilities`, `GetOSDs`, `GetNodes`, `GetPresets`, `GetRelayOutputs`, `GetEventProperties`, `GetAudioOutputs`.
+- **Conclusão:** ajustar imagem, hora, senha e Wi-Fi por ONVIF parece inviável neste firmware. A câmera anuncia eventos, mas não respondeu a eles; o aviso de movimento deve vir da análise do vídeo.
+- **Não confiar no que o ONVIF anuncia sobre mídia:** diz H.264 e 8 kHz, mas a câmera envia H.265 e 16 kHz (o SDP está certo).
+- Não testado, porque altera a câmera: `SystemReboot` e qualquer `Set...`.
 
 ## Backlog de testes
 
