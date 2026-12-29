@@ -446,7 +446,8 @@ private fun LandscapeDock(
                 onClick = { bump(); vm.toggleAudio() },
             )
 
-            HudDivider()
+            // Na tela simples pode nao haver nenhum botao antes das setas.
+            if (!vm.simpleScreen || !vm.connected || vm.hasSound) HudDivider()
 
             if (!vm.simpleScreen) {
                 InlineZoom(vm, bump)
