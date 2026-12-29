@@ -7,11 +7,18 @@ package br.yoofree.app.net
 internal class LatestCommand<T : Any> {
     private var busy = false
     private var next: T? = null
+    private var nextIsRepeat = false
 
-    /** true = ninguem esta enviando: quem chamou deve comecar a usar [take]. */
+    /**
+     * true = ninguem esta enviando: quem chamou deve comecar a usar [take].
+     * [repeat] = seta segurada; nao toma o lugar de um toque que ainda espera.
+     */
     @Synchronized
-    fun offer(command: T): Boolean {
-        next = command
+    fun offer(command: T, repeat: Boolean = false): Boolean {
+        if (!repeat || next == null) {
+            next = command
+            nextIsRepeat = repeat
+        }
         if (busy) return false
         busy = true
         return true
@@ -26,9 +33,12 @@ internal class LatestCommand<T : Any> {
         return command
     }
 
-    /** Esquece o que ainda nao foi enviado. */
+    /** Soltou a seta: esquece a repeticao, mas nunca um toque ja dado. */
     @Synchronized
-    fun clear() {
-        next = null
+    fun dropRepeat() {
+        if (nextIsRepeat) next = null
     }
+
+    @Synchronized
+    fun waiting(): T? = next
 }

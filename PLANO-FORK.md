@@ -117,6 +117,8 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 - `RelativeMove` e `Stop` fecham a conexão. `SET_PARAMETER` com `ptzCmd` responde 200 e não move. `USER_CMD_SET` com `ptzCmd` responde 405 (com `AudioCtlCmd`, 200).
 - **Conclusão:** o limite é da câmera. Mais rápido, só pelo protocolo próprio da Yoosee.
 - **Corrigido no app:** os comandos faziam fila e a câmera seguia andando ao soltar. Agora só espera o mais novo (`LatestCommand`), e o `Stop` deixa de ser enviado após falhar 2 vezes. A seta reage já no toque, com cor e vibração.
+- **Folga do motor vertical:** ao trocar entre subir e descer, quase 4 comandos não movem a imagem; depois, cada um anda uns 8% da altura. O app compensa sozinho (`TiltSlack`), só em câmera sem `Stop`, e mantém a seta acesa enquanto a câmera trabalha. Medido no celular: um toque após a troca move um passo inteiro, em 2 a 3,5 s. Ao abrir o app a posição é desconhecida, e os primeiros toques podem não mover.
+- **Toque durante um comando** não é mais perdido: fica um em espera.
 
 **Deitada:** a tela simples tem os próprios botões (`SimpleLandscapeHud`), maiores, com as setas no canto do polegar. Eles não se escondem enquanto as setas estão abertas. A tela completa segue com a barra original.
 

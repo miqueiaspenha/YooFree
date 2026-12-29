@@ -525,6 +525,7 @@ private fun PtzArrow(
         onTap = null,
         onHoldStart = { bump(); vm.ptzStart(command) },
         onHoldEnd = { bump(); vm.ptzStop(command) },
+        active = vm.moving == command,
         enabled = vm.connected,
         size = 32.dp,
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1023,6 +1024,7 @@ internal fun PtzHoldButton(vm: CameraViewModel, icon: ImageVector, desc: Int, co
         onTap = null,
         onHoldStart = { vm.ptzStart(command) },
         onHoldEnd = { vm.ptzStop(command) },
+        active = vm.moving == command,
         enabled = vm.connected,
         size = size,
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1041,6 +1043,7 @@ private fun PtzPad(vm: CameraViewModel, compact: Boolean) {
             onTap = null,
             onHoldStart = { vm.ptzStart(command) },
             onHoldEnd = { vm.ptzStop(command) },
+            active = vm.moving == command,
             enabled = vm.connected,
             size = size,
             container = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1111,17 +1114,19 @@ private fun HoldIconButton(
     onHoldStart: () -> Unit,
     onHoldEnd: () -> Unit,
     enabled: Boolean = true,
+    active: Boolean = false,
     size: Dp = 44.dp,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     content: Color = TextHigh,
 ) {
     var holding by remember { mutableStateOf(false) }
+    val lit = holding || active
     val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(if (holding) Accent else container)
+            .background(if (lit) Accent else container)
             .alpha(if (enabled) 1f else 0.35f)
             .pointerInput(enabled) {
                 awaitPointerEventScope {
@@ -1164,7 +1169,7 @@ private fun HoldIconButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (holding) OnAccent else content,
+            tint = if (lit) OnAccent else content,
             modifier = Modifier.size((size.value * 0.46f).dp),
         )
     }

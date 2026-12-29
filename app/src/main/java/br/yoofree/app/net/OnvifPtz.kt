@@ -70,28 +70,61 @@ class OnvifPtz(
                 else "PTZ ONVIF indisponivel; usando RTSP"
             )
             onDone(ok)
+            // Descobre ja se a camera tem Stop (ver [stepsOnly]); parada, o
+            // comando nao faz nada.
+            if (ok) repeat(2) { if (stopFailures == it) sendSync("STOP") }
         }
     }
 
-    fun send(command: String, onFail: (() -> Unit) = {}) {
+    /** [repeat] = seta segurada, e nao um toque novo. */
+    fun send(command: String, repeat: Boolean = false, onFail: (() -> Unit) = {}) {
         // Firmware sem Stop: cada tentativa custaria 0,5 s ao proximo comando.
         // Basta nao mandar mais nada, porque nele cada comando e um passo so.
-        if (isStop(command) && stopFailures >= 2) {
-            pending.clear()
+        if (isStop(command) && stepsOnly) {
+            pending.dropRepeat()
             return
         }
-        if (!pending.offer(command to onFail)) return
+        if (!pending.offer(command to onFail, repeat)) return
         executor.execute {
             while (true) {
                 val (cmd, failed) = pending.take() ?: break
-                if (!sendSync(cmd)) failed()
+                if (!isStop(cmd)) onBusy?.invoke(cmd)
+                if (!takeUpSlack(cmd)) continue
+                if (sendSync(cmd)) slack.sent(cmd) else failed()
             }
+            onBusy?.invoke(null)
         }
     }
+
+    /**
+     * Vence a folga do motor vertical antes do passo de verdade. false =
+     * desistir de [command], porque outro sentido foi pedido no meio.
+     */
+    private fun takeUpSlack(command: String): Boolean {
+        // Em camera de movimento continuo isto atrasaria a parada.
+        if (!stepsOnly) return true
+        val missing = slack.missing(command)
+        if (missing > 0) YooLog.add("INFO", "ONVIF", "PTZ $command: $missing comandos para vencer a folga")
+        repeat(missing) {
+            if (executor.isShutdown) return false
+            val waiting = pending.waiting()?.first
+            if (waiting != null && waiting != command) return false
+            if (!sendSync(command)) return true
+            slack.sent(command)
+        }
+        return true
+    }
+
+    private val slack = TiltSlack.of(host)
+    /** Comando sendo cumprido pela camera; null = nenhum. Fora da main. */
+    @Volatile var onBusy: ((String?) -> Unit)? = null
 
     private val pending = LatestCommand<Pair<String, () -> Unit>>()
     /** Stops seguidos em que a camera so fechou a conexao. */
     @Volatile private var stopFailures = 0
+
+    /** Camera sem Stop: cada comando e um passo fixo (firmware 40.01.27). */
+    private val stepsOnly: Boolean get() = stopFailures >= 2
 
     private fun isStop(command: String) = command == "STOP" || command == "ZOOM_STOP"
 

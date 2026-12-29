@@ -67,10 +67,13 @@ class CameraSession(
     /** Primeiro pacote de som: nem toda transmissao tem audio. */
     var onSound: (() -> Unit)? = null
     @Volatile private var soundSeen = false
+    /** Movimento que a camera esta cumprindo (null = nenhum). */
+    var onPtzBusy: ((String?) -> Unit)? = null
     /** Tamanho real do video, para a tela manter a proporcao. */
     var onVideoSize: ((width: Int, height: Int) -> Unit)? = null
 
     init {
+        onvif.onBusy = { onPtzBusy?.invoke(it) }
         decoder.onSoftwareFailed = { missing ->
             onWarning?.invoke(
                 res.getString(
@@ -133,10 +136,10 @@ class CameraSession(
         if (!enabled) audio.release()
     }
 
-    fun ptz(command: String) {
+    fun ptz(command: String, repeat: Boolean = false) {
         if (!enablePtz) return
         if (useOnvif) {
-            onvif.send(command) {
+            onvif.send(command, repeat) {
                 // ONVIF sumiu no meio da sessao: volta para o RTSP e repete o
                 // comando (ex.: camera sem o servico na porta 5000).
                 useOnvif = false

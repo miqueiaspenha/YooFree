@@ -61,6 +61,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     /** A camera esta mandando som nesta conexao. */
     var hasSound by mutableStateOf(false)
         private set
+    /** Seta que a camera ainda esta cumprindo (null = nenhuma). */
+    var moving by mutableStateOf<String?>(null)
+        private set
     /** Aviso fixo sobre o video ("" = nenhum). */
     var warning by mutableStateOf("")
 
@@ -201,6 +204,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         if (connected) {
             cancelRepeat()
             move.close()
+            moving = null
             session?.disconnect()
             session = null
             connected = false
@@ -233,6 +237,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             ) { msg ->
                 main.post { if (gen == sessionGen) status = msg }
             }
+            s.onPtzBusy = { cmd ->
+                main.post { if (gen == sessionGen && connected) moving = cmd?.let(::invertPtz) }
+            }
             s.onWarning = { msg -> main.post { if (gen == sessionGen) warning = msg } }
             s.onVideoSize = { w, h ->
                 main.post {
@@ -259,6 +266,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     // audio desta sessao e volta o botao para "conectar".
                     cancelRepeat()
                     move.close()
+                    moving = null
                     session?.disconnect()
                     session = null
                     connected = false
@@ -378,7 +386,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val r = object : Runnable {
             override fun run() {
                 if (repeatCommand == cmd) {
-                    session?.ptz(cmd)
+                    session?.ptz(cmd, repeat = true)
                     main.postDelayed(this, PTZ_REPEAT_MS)
                 }
             }

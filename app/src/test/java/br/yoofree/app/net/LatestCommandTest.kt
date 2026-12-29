@@ -20,13 +20,24 @@ class LatestCommandTest {
     }
 
     @Test
-    fun `soltar a seta descarta o que nao saiu`() {
+    fun `soltar a seta descarta a repeticao`() {
         val box = LatestCommand<String>()
         box.offer("UP")
         box.take()
-        box.offer("UP")
-        box.clear()
+        box.offer("UP", repeat = true)
+        box.dropRepeat()
         assertNull(box.take())
+    }
+
+    @Test
+    fun `toque dado durante um envio nao se perde`() {
+        val box = LatestCommand<String>()
+        box.offer("UP")
+        box.take()
+        box.offer("DOWN")
+        box.offer("DOWN", repeat = true)
+        box.dropRepeat()
+        assertEquals("DOWN", box.take())
     }
 
     @Test
