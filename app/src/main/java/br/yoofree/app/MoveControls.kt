@@ -20,7 +20,6 @@ internal class MoveControls(
         private set
     var open by mutableStateOf(false)
         private set
-    private var holding = false
 
     fun allow(on: Boolean) {
         allowed = on
@@ -36,22 +35,15 @@ internal class MoveControls(
     fun close() {
         disarm()
         open = false
-        holding = false
-    }
-
-    fun tapped() {
-        if (open && !holding) arm()
     }
 
     /** Dedo segurando uma seta: elas nao podem sumir debaixo dele. */
     fun holdStarted() {
         if (!open) return
-        holding = true
         disarm()
     }
 
     fun holdEnded() {
-        holding = false
         if (open) arm()
     }
 }

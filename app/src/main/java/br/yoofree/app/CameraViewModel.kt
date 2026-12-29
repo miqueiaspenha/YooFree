@@ -314,7 +314,6 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun ptz(command: String) {
-        move.tapped()
         session?.ptz(invertPtz(command))
     }
 

@@ -105,7 +105,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -515,12 +517,12 @@ private fun PtzArrow(
     command: String,
     bump: () -> Unit,
 ) {
-    // Toque rapido = um degrau (como antes); segurar = mover enquanto
-    // pressionado, com STOP ao soltar (issue #29).
+    // Move desde o primeiro toque, sem esperar o tempo de segurar; STOP ao
+    // soltar (issue #29).
     HoldIconButton(
         icon = icon,
         description = stringResource(descriptionRes),
-        onTap = { bump(); vm.ptz(command) },
+        onTap = null,
         onHoldStart = { bump(); vm.ptzStart(command) },
         onHoldEnd = { bump(); vm.ptzStop(command) },
         enabled = vm.connected,
@@ -1018,7 +1020,7 @@ internal fun PtzHoldButton(vm: CameraViewModel, icon: ImageVector, desc: Int, co
     HoldIconButton(
         icon = icon,
         description = stringResource(desc),
-        onTap = { vm.ptz(command) },
+        onTap = null,
         onHoldStart = { vm.ptzStart(command) },
         onHoldEnd = { vm.ptzStop(command) },
         enabled = vm.connected,
@@ -1036,7 +1038,7 @@ private fun PtzPad(vm: CameraViewModel, compact: Boolean) {
         HoldIconButton(
             icon = icon,
             description = stringResource(desc),
-            onTap = { vm.ptz(command) },
+            onTap = null,
             onHoldStart = { vm.ptzStart(command) },
             onHoldEnd = { vm.ptzStop(command) },
             enabled = vm.connected,
@@ -1114,11 +1116,12 @@ private fun HoldIconButton(
     content: Color = TextHigh,
 ) {
     var holding by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(if (holding) MaterialTheme.colorScheme.surfaceContainerHigh else container)
+            .background(if (holding) Accent else container)
             .alpha(if (enabled) 1f else 0.35f)
             .pointerInput(enabled) {
                 awaitPointerEventScope {
@@ -1126,7 +1129,9 @@ private fun HoldIconButton(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (!enabled) continue
                         // Soltou antes do tempo de long-press: toque rapido.
-                        val quick = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        // Sem [onTap], o comando sai ja no toque.
+                        val quick = if (onTap == null) null
+                        else withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                             waitForUpOrCancellation()
                         }
                         if (quick != null) {
@@ -1137,6 +1142,7 @@ private fun HoldIconButton(
                         // ViewModel enquanto o dedo continuar no botao. Soltar
                         // ou cancelar (dedo fora da area) para a camera.
                         holding = true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onHoldStart()
                         // finally: se o botao sumir debaixo do dedo (giro da
                         // tela, HUD escondido), a camera tambem precisa parar.
@@ -1158,7 +1164,7 @@ private fun HoldIconButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = content,
+            tint = if (holding) OnAccent else content,
             modifier = Modifier.size((size.value * 0.46f).dp),
         )
     }

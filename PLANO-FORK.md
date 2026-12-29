@@ -108,7 +108,15 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Setas só quando pedidas:** o botão "Mover câmera" mostra as setas e vira "Pronto". Elas somem após 15 s sem uso, ao sair do app e ao desconectar. A opção "Permitir mover a câmera" (Configurações, ligada por padrão) esconde até o botão. Lógica em `MoveControls`, com testes. Motivo: a câmera não respondeu à consulta de posições salvas, então provavelmente não há como desfazer um movimento.
 
-**Setas não moviam a câmera:** com o celular em português, a velocidade ia como `0,50` em vez de `0.50`. Corrigido em `soapNumber`, com teste. O defeito vem do projeto original; vale avisar lá. **Falta o usuário confirmar que a câmera se move.**
+**Setas não moviam a câmera:** com o celular em português, a velocidade ia como `0,50` em vez de `0.50`. Corrigido em `soapNumber`, com teste. O defeito vem do projeto original; vale avisar lá. O usuário confirmou que a câmera passou a se mover.
+
+**Velocidade das setas, medida pela imagem em 2026-12-29 (firmware 40.01.27):**
+
+- Cada comando ONVIF anda um passo fixo, menos de 1% da largura da imagem. A velocidade pedida (0,5 ou 1,0) não muda nada.
+- A câmera atende um comando por vez, em cerca de 0,7 s quando seguidos. Conexão única, comandos em paralelo e em bloco não aceleraram.
+- `RelativeMove` e `Stop` fecham a conexão. `SET_PARAMETER` com `ptzCmd` responde 200 e não move. `USER_CMD_SET` com `ptzCmd` responde 405 (com `AudioCtlCmd`, 200).
+- **Conclusão:** o limite é da câmera. Mais rápido, só pelo protocolo próprio da Yoosee.
+- **Corrigido no app:** os comandos faziam fila e a câmera seguia andando ao soltar. Agora só espera o mais novo (`LatestCommand`), e o `Stop` deixa de ser enviado após falhar 2 vezes. A seta reage já no toque, com cor e vibração.
 
 **Deitada:** a tela simples tem os próprios botões (`SimpleLandscapeHud`), maiores, com as setas no canto do polegar. Eles não se escondem enquanto as setas estão abertas. A tela completa segue com a barra original.
 

@@ -33,7 +33,8 @@ class MoveControlsTest {
     fun `usar uma seta recomeca a contagem`() {
         val c = controls()
         c.open()
-        c.tapped()
+        c.holdStarted()
+        c.holdEnded()
         assertTrue(arms == 2)
     }
 
@@ -42,8 +43,6 @@ class MoveControlsTest {
         val c = controls()
         c.open()
         c.holdStarted()
-        assertFalse(armed)
-        c.tapped()
         assertFalse(armed)
         c.holdEnded()
         assertTrue(armed)

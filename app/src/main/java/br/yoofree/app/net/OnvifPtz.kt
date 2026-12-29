@@ -74,10 +74,26 @@ class OnvifPtz(
     }
 
     fun send(command: String, onFail: (() -> Unit) = {}) {
+        // Firmware sem Stop: cada tentativa custaria 0,5 s ao proximo comando.
+        // Basta nao mandar mais nada, porque nele cada comando e um passo so.
+        if (isStop(command) && stopFailures >= 2) {
+            pending.clear()
+            return
+        }
+        if (!pending.offer(command to onFail)) return
         executor.execute {
-            if (!sendSync(command)) onFail()
+            while (true) {
+                val (cmd, failed) = pending.take() ?: break
+                if (!sendSync(cmd)) failed()
+            }
         }
     }
+
+    private val pending = LatestCommand<Pair<String, () -> Unit>>()
+    /** Stops seguidos em que a camera so fechou a conexao. */
+    @Volatile private var stopFailures = 0
+
+    private fun isStop(command: String) = command == "STOP" || command == "ZOOM_STOP"
 
     fun shutdown() {
         executor.shutdownNow()
@@ -104,6 +120,7 @@ class OnvifPtz(
                 if (r.code in 200..299) "INFO" else "WARN", "ONVIF",
                 "PTZ $command -> HTTP ${r.code} (${System.currentTimeMillis() - started}ms)"
             )
+            if (isStop(command)) stopFailures = 0
             r.code in 200..299
         } catch (e: ConnectException) {
             YooLog.add("WARN", "ONVIF", "PTZ $command: ONVIF indisponivel (${e.message})")
@@ -114,6 +131,7 @@ class OnvifPtz(
             true
         } catch (e: IOException) {
             // Firmware fecha a conexao em vez de devolver fault (issue #31).
+            if (isStop(command)) stopFailures++
             YooLog.add("INFO", "ONVIF", "PTZ $command: conexao encerrada apos envio (${e.message})")
             true
         } catch (e: Throwable) {
