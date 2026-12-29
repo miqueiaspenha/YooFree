@@ -136,6 +136,10 @@ class CameraSession(
         if (!enabled) audio.release()
     }
 
+    fun setAudioMuted(muted: Boolean) {
+        audio.muted = muted
+    }
+
     fun ptz(command: String, repeat: Boolean = false) {
         if (!enablePtz) return
         if (useOnvif) {

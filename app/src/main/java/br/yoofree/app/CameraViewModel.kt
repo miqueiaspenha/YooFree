@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.view.Surface
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import br.yoofree.app.diag.YooLog
 import br.yoofree.app.media.VideoFit
 import br.yoofree.app.net.LanScanner
 import br.yoofree.app.net.NetAddress
+import br.yoofree.app.media.VoiceTalk
 import br.yoofree.app.net.StreamPath
 import br.yoofree.app.rtsp.ConnectProblem
 
@@ -144,6 +146,58 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         StreamPrefs.setSimpleScreen(prefs, on)
     }
 
+    enum class Talk { OFF, OPENING, ON }
+
+    /** Botao "Segurar para falar". ON = microfone ligado. */
+    var talk by mutableStateOf(Talk.OFF)
+        private set
+    var talkAllowed by mutableStateOf(StreamPrefs.allowTalk(prefs))
+        private set
+    private var voice: VoiceTalk? = null
+    private val unmute = Runnable { session?.setAudioMuted(false) }
+
+    fun changeAllowTalk(on: Boolean) {
+        talkAllowed = on
+        StreamPrefs.setAllowTalk(prefs, on)
+        if (!on) stopTalk()
+    }
+
+    /** Dedo no botao; a tela ja conferiu a permissao do microfone. */
+    fun startTalk() {
+        val addr = NetAddress.parse(host) ?: return
+        if (!connected || !talkAllowed || voice != null) return
+        main.removeCallbacks(unmute)
+        session?.setAudioMuted(true)
+        talk = Talk.OPENING
+        lateinit var v: VoiceTalk
+        v = VoiceTalk(
+            addr.host, addr.port,
+            onReady = { main.post { if (voice === v) talk = Talk.ON } },
+            onFailed = {
+                main.post {
+                    if (voice === v) {
+                        stopTalk()
+                        toast(R.string.talk_failed)
+                    }
+                }
+            },
+        )
+        voice = v
+        v.start()
+    }
+
+    fun stopTalk() {
+        val v = voice ?: return
+        v.stop()
+        voice = null
+        talk = Talk.OFF
+        // O fim da fala ainda sai na camera e voltaria como eco.
+        main.postDelayed(unmute, TALK_ECHO_MS)
+    }
+
+    fun toast(message: Int) =
+        Toast.makeText(getApplication(), message, Toast.LENGTH_LONG).show()
+
     fun changeAllowMove(on: Boolean) {
         move.allow(on)
         StreamPrefs.setAllowMove(prefs, on)
@@ -205,6 +259,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             cancelRepeat()
             move.close()
             moving = null
+            stopTalk()
             session?.disconnect()
             session = null
             connected = false
@@ -267,6 +322,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     cancelRepeat()
                     move.close()
                     moving = null
+                    stopTalk()
                     session?.disconnect()
                     session = null
                     connected = false
@@ -290,6 +346,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun setAppForeground(value: Boolean) {
         foreground = value
+        // Fora da tela o microfone nunca fica ligado.
+        if (!value) stopTalk()
         session?.setRetryAllowed(value)
         main.removeCallbacks(backgroundStop)
         if (!simpleScreen) return
@@ -541,6 +599,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         main.removeCallbacks(reconnectTask)
         main.removeCallbacks(backgroundStop)
         move.close()
+        stopTalk()
+        main.removeCallbacks(unmute)
         cancelRepeat()
         session?.disconnect()
         session = null
@@ -551,6 +611,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_ZOOM = 5f
         const val RECONNECT_DELAY_MS = 1_000L
         const val BACKGROUND_STOP_MS = 5_000L
+        const val TALK_ECHO_MS = 1_000L
         /** Sem uso por este tempo, as setas da tela simples somem. */
         const val MOVE_IDLE_MS = 15_000L
         /** Repeticao do comando enquanto o botao fica pressionado. */

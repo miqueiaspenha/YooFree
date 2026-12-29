@@ -156,6 +156,15 @@
     <string name="move_done">Done</string>
     <string name="move_allow_title">Allow moving the camera</string>
     <string name="move_allow_desc">On the simple screen, shows the Move camera button. When off, the arrows never appear.</string>
+    <string name="group_voice">Voice</string>
+    <string name="talk_allow_title">Allow talking through the camera</string>
+    <string name="talk_allow_desc">Shows the Hold to talk button. The microphone is only on while your finger is on the button.</string>
+    <string name="talk_hold">Hold to talk</string>
+    <string name="talk_wait">Wait…</string>
+    <string name="talk_now">Speak now</string>
+    <string name="talk_failed">The camera did not open the voice channel. Try again.</string>
+    <string name="talk_mic_ready">Microphone allowed. Hold the button to talk.</string>
+    <string name="talk_mic_denied">To talk, allow the microphone for this app in Android settings.</string>
     <string name="group_video">Video</string>
     <string name="group_look">Appearance</string>
     <string name="group_move">Camera movement and connection</string>

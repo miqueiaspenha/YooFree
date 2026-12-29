@@ -134,9 +134,9 @@ Rodar os testes, gerar o APK debug e confirmar que o ambiente funciona.
 
 **Aceite:** alternar entre duas câmeras sem travar e sem duas sessões ativas ao mesmo tempo.
 
-## [ ] 8. Pesquisa: enviar voz para a câmera
+## [~] 8. Enviar voz para a câmera
 
-**Quando:** sem pressa. É só pesquisa; implementar depende do resultado.
+**Feito, falta testar com fala de verdade:** botão "Segurar para falar" nas telas simples e completa, só com a opção "Permitir falar pela câmera" ligada (vem desligada). O microfone liga depois que a câmera abre o canal e desliga ao soltar, ao girar ou ao sair do app. O som da câmera fica mudo durante a fala e 1 s depois. Código em `VoiceTalk` e `VoiceProtocol`, com testes do formato. Reserva inicial de 200 ms de silêncio.
 
 Já verificado em 2026-12-28, na câmera testada:
 
@@ -158,8 +158,6 @@ Teste em 2026-12-29 na nossa câmera (firmware 40.01.27), **sem enviar som**: o 
 **Som confirmado em 2026-12-29:** dois bipes de 0,4 s, a 8000 Hz e 15% do volume, saíram limpos no alto-falante, segundo quem estava perto da câmera. Formato usado: OPEN em `/onvif0`, pacotes de 320 bytes de PCM 16 bits com até 1 s de adiantamento, e CLOSE em `/onvif1` 2 s depois do fim.
 
 Falta descobrir: o menor adiantamento sem falhas (é o atraso da conversa), se a voz funciona junto com o vídeo do app aberto e se dá eco com o som ligado.
-
-Se for adiante: botão "Segurar para falar", microfone ligado só com o dedo no botão e som da câmera mudo enquanto fala.
 
 ## [ ] 9. Independência do app oficial
 
@@ -208,6 +206,8 @@ Qualquer celular:
 - [ ] "Mover câmera" em pé e deitado: abrir, "Pronto", sumir em 15 s, sair e voltar.
 - [ ] Segurar uma seta e girar o celular: a câmera deve parar.
 - [ ] Desligar "Permitir mover a câmera": o botão some.
+- [ ] Falar pela câmera: pedido do microfone, clareza, atraso, picotes e eco, em Leve e HD.
+- [ ] Botão de falar em pé e deitado; soltar e girar o celular desligam o microfone.
 
 O resultado decide a ordem: se borrar, tarefa 5; se for bem, tarefa 6.
 

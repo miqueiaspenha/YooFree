@@ -156,6 +156,15 @@
     <string name="move_done">Pronto</string>
     <string name="move_allow_title">Permitir mover a câmera</string>
     <string name="move_allow_desc">Na tela simples, mostra o botão Mover câmera. Desligado, as setas não aparecem.</string>
+    <string name="group_voice">Voz</string>
+    <string name="talk_allow_title">Permitir falar pela câmera</string>
+    <string name="talk_allow_desc">Mostra o botão Segurar para falar. O microfone só liga enquanto o dedo está no botão.</string>
+    <string name="talk_hold">Segurar para falar</string>
+    <string name="talk_wait">Espere…</string>
+    <string name="talk_now">Fale agora</string>
+    <string name="talk_failed">A câmera não abriu o canal de voz. Tente de novo.</string>
+    <string name="talk_mic_ready">Microfone liberado. Segure o botão para falar.</string>
+    <string name="talk_mic_denied">Para falar, libere o microfone para este app nas configurações do Android.</string>
     <string name="group_video">Vídeo</string>
     <string name="group_look">Aparência</string>
     <string name="group_move">Movimento da câmera e conexão</string>

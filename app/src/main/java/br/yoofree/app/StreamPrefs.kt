@@ -10,6 +10,7 @@ internal object StreamPrefs {
     private const val KEY_SOFTWARE = "softwareDecoder"
     private const val KEY_SIMPLE = "simpleScreen"
     private const val KEY_MOVE = "allowMove"
+    private const val KEY_TALK = "allowTalk"
     private const val KEY_LIGHT = "lightStream"
 
     fun softwareDecoder(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_SOFTWARE, true)
@@ -28,6 +29,12 @@ internal object StreamPrefs {
 
     fun setAllowMove(prefs: SharedPreferences, on: Boolean) =
         prefs.edit().putBoolean(KEY_MOVE, on).apply()
+
+    /** Oferecer o botao de falar pela camera. Desligado ate alguem pedir. */
+    fun allowTalk(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_TALK, false)
+
+    fun setAllowTalk(prefs: SharedPreferences, on: Boolean) =
+        prefs.edit().putBoolean(KEY_TALK, on).apply()
 
     /** true = Leve (transmissao secundaria); false = HD. */
     fun lightStream(prefs: SharedPreferences): Boolean = prefs.getBoolean(KEY_LIGHT, true)

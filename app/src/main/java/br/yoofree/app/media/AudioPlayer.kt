@@ -27,10 +27,17 @@ class AudioPlayer {
 
     @Volatile var enabled: Boolean = true
 
+    /** Mudo enquanto alguem fala, sem perder a taxa ja medida. */
+    @Volatile var muted: Boolean = false
+        set(value) {
+            field = value
+            synchronized(lock) { runCatching { track?.setVolume(if (value) 0f else 1f) } }
+        }
+
     fun feed(payload: ByteArray, payloadType: Int, rtpTimestamp: Long) {
         if (!enabled || payload.isEmpty()) return
         if (payloadType != PT_PCMA && payloadType != PT_PCMU) return
-        if (!updateRate(payload.size)) return
+        if (!updateRate(payload.size) || muted) return
         val pcm = when (payloadType) {
             PT_PCMA -> alawToPcm(payload)
             PT_PCMU -> ulawToPcm(payload)

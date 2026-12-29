@@ -1,6 +1,12 @@
 package br.yoofree.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +26,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.ScreenRotation
@@ -33,15 +40,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import br.yoofree.app.CameraViewModel
 import br.yoofree.app.R
 import br.yoofree.app.net.NetAddress
@@ -78,7 +93,9 @@ internal fun SimplePortraitScreen(vm: CameraViewModel, onOpenSettings: () -> Uni
                     onClick = { vm.toggleAudio() },
                 )
             }
+            // Com as setas abertas falta altura em tela pequena.
             if (vm.move.open) BigPtzPad(vm, Modifier.align(Alignment.CenterHorizontally))
+            else TalkButton(vm, Modifier.fillMaxWidth())
             // Abaixo das setas: fica no mesmo lugar ao abrir, e um toque
             // duplo sem querer nao cai em uma seta.
             if (vm.move.allowed) MoveButton(vm, Modifier.fillMaxWidth())
@@ -120,6 +137,7 @@ internal fun SimpleLandscapeHud(vm: CameraViewModel, bump: () -> Unit, onOpenSet
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         StatusPill(vm)
+        TalkButton(vm, Modifier.align(Alignment.BottomStart).width(236.dp))
         Row(
             Modifier.align(Alignment.TopEnd),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -171,6 +189,74 @@ private fun MoveButton(vm: CameraViewModel, modifier: Modifier, onUse: () -> Uni
         highlight = open,
         onClick = { onUse(); if (open) vm.move.close() else vm.move.open() },
     )
+}
+
+/**
+ * O que fazer ao apertar o botao de falar: pede o microfone no primeiro uso
+ * (quem apertou precisa apertar de novo) ou comeca a fala.
+ */
+@Composable
+internal fun rememberTalkStart(vm: CameraViewModel): () -> Unit {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        vm.toast(if (ok) R.string.talk_mic_ready else R.string.talk_mic_denied)
+    }
+    return {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) vm.startTalk() else ask.launch(Manifest.permission.RECORD_AUDIO)
+    }
+}
+
+/** Fala so enquanto o dedo esta no botao. */
+@Composable
+internal fun TalkButton(vm: CameraViewModel, modifier: Modifier) {
+    if (!vm.connected || !vm.talkAllowed) return
+    val start by rememberUpdatedState(rememberTalkStart(vm))
+    val haptic = LocalHapticFeedback.current
+    // Vibra quando ja pode falar: a camera leva um instante para abrir a voz.
+    LaunchedEffect(vm.talk) {
+        if (vm.talk == CameraViewModel.Talk.ON) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    val on = vm.talk == CameraViewModel.Talk.ON
+    Row(
+        modifier = modifier
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (on) Accent else MaterialTheme.colorScheme.surfaceContainerHighest)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    start()
+                    // finally: sumir debaixo do dedo tambem desliga o microfone.
+                    try {
+                        do {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                        } while (change?.pressed == true)
+                    } finally {
+                        vm.stopTalk()
+                    }
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val color = if (on) OnAccent else TextHigh
+        Icon(Icons.Rounded.Mic, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(
+                when (vm.talk) {
+                    CameraViewModel.Talk.OFF -> R.string.talk_hold
+                    CameraViewModel.Talk.OPENING -> R.string.talk_wait
+                    CameraViewModel.Talk.ON -> R.string.talk_now
+                }
+            ),
+            color = color,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 @Composable

@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ScreenRotation
@@ -93,6 +94,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -300,6 +302,7 @@ private fun PortraitScreen(
         VideoSurface(vm, Modifier.fillMaxWidth().weight(1f)) { surfaceReady = it }
         if (vm.batteryHint) BatteryHintCard(vm)
         ConnectArea(vm, prefs, surfaceReady)
+        TalkButton(vm, Modifier.fillMaxWidth())
         ControlDock(vm)
     }
 }
@@ -323,9 +326,10 @@ private fun LandscapeScreen(
 
     // So esconde sozinho quando ha camera conectada. Sem conexao o HUD fica
     // visivel (o botao de energia precisa estar a mao).
-    // Com as setas da tela simples abertas, espera elas fecharem.
-    LaunchedEffect(hudVisible, hudActivity, vm.connected, vm.move.open) {
-        if (!hudVisible || !vm.connected || vm.move.open) return@LaunchedEffect
+    // Com as setas da tela simples abertas ou alguem falando, espera acabar.
+    val busy = vm.move.open || vm.talk != CameraViewModel.Talk.OFF
+    LaunchedEffect(hudVisible, hudActivity, vm.connected, busy) {
+        if (!hudVisible || !vm.connected || busy) return@LaunchedEffect
         delay(5_000)
         hudVisible = false
     }
@@ -443,6 +447,16 @@ private fun LandscapeDock(
                 content = if (vm.audioOn) Accent else TextLow,
                 onClick = { bump(); vm.toggleAudio() },
             )
+            if (vm.connected && vm.talkAllowed) {
+                val talk by rememberUpdatedState(rememberTalkStart(vm))
+                HoldIconButton(
+                    icon = Icons.Rounded.Mic,
+                    description = stringResource(R.string.talk_hold),
+                    onTap = null,
+                    onHoldStart = { talk() },
+                    onHoldEnd = { vm.stopTalk() },
+                )
+            }
 
             HudDivider()
             InlineZoom(vm, bump)
@@ -1413,6 +1427,24 @@ private fun SettingsSheet(
                         ),
                     )
                 }
+            }
+
+            HorizontalDivider(color = Hairline)
+
+            Text(stringResource(R.string.group_voice), color = TextHigh, style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.talk_allow_title), color = TextHigh, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.talk_allow_desc),
+                        color = TextLow,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.talkAllowed, onCheckedChange = { vm.changeAllowTalk(it) })
             }
 
             HorizontalDivider(color = Hairline)
